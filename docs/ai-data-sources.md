@@ -4,6 +4,8 @@ Where SuperDock gets AI usage limits and agent status. Everything was checked ag
 
 **Rule:** SuperDock reads only status, timestamps, limit percentages and the project folder name. Lines that can contain prompts or code are skipped by checking each line's first bytes, so they are never decoded (see Codex below).
 
+**Desktop widgets** read the same files with the same code, from a sandboxed extension that can open only `~/.claude/sessions/`, `~/.codex/sessions/` and `~/Library/Application Support/SuperDock/`, read-only (`SuperDockWidgets/SuperDockWidgets.entitlements`). The sandbox can't check whether a session's process is still running, so a session whose Claude Code process crashed shows as idle in the widget until its file is cleaned up.
+
 ## Claude Code
 
 ### Agent status: `~/.claude/sessions/<pid>.json`

@@ -10,6 +10,13 @@ A free, native companion bar for your Mac's Dock: live widgets, your AI usage li
 2. Drag **SuperDock** into **Applications**.
 3. Open SuperDock from Applications. The welcome window walks you through choosing where the bar goes, allowing Accessibility (needed to attach the bar to the Dock), and picking your first widgets.
 
+### What's new in 1.1
+
+- **Desktop widgets.** AI Limits, Coding Agents and Date now live on your desktop too, small and medium, drawn by the same tiles as the bar. Right-click the desktop → **Edit Widgets** → search "SuperDock".
+- **Your own widget themes.** Pick Automatic, Dark, Light or Paper per widget, or make your own from a picture or a color/gradient in **Settings → Appearance**, with light or dark text and a dim slider for busy photos. Pictures and colors show when Widget style is Full-color (System Settings → Desktop & Dock).
+- **Always current.** The widgets read your limits and sessions themselves, so they work even when SuperDock isn't running. While it is, the agents widget updates within a minute when an agent needs you.
+- The widgets are sandboxed and can only read the AI status files and SuperDock's own folder.
+
 ### What's new in 1.0
 
 SuperDock 1.0 is a complete redesign. Every tile, panel and window is rebuilt on one design system, so the bar finally looks like one product.
