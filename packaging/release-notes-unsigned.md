@@ -13,4 +13,6 @@ Or run this once in Terminal after dragging SuperDock into Applications:
 xattr -dr com.apple.quarantine /Applications/SuperDock.app
 ```
 
+If SuperDock's desktop widgets don't show up in **Edit Widgets** after that, run the Terminal command above and open SuperDock again.
+
 You'll only need to do this once. Automatic updates aren't on in unsigned builds, so check the [Releases page](https://github.com/apurvamukherjee/SuperDoc/releases) for new versions.
