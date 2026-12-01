@@ -36,6 +36,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: Sparkle
+      - target: SuperDockWidgets
     entitlements:
       path: SuperDock/Resources/SuperDock.entitlements
       properties:
@@ -67,6 +68,56 @@ targets:
     scheme:
       testTargets: [SuperDockTests]
 
+  # Desktop widgets (WidgetKit). Sandboxed, as WidgetKit requires; it renders the bar's own tile views, so the design
+  # kit and the AI parsers are compiled in rather than duplicated.
+  SuperDockWidgets:
+    type: app-extension
+    platform: macOS
+    sources:
+      - SuperDockWidgets
+      - SuperDock/DesktopWidgets/DesktopWidgetTheme.swift
+      - SuperDock/DesktopWidgets/DesktopWidgetViews.swift
+      - path: SuperDock/DesignSystem
+        excludes: [GalleryRenderer.swift, GallerySamples.swift]
+      - SuperDock/Limo/LimoFace.swift
+      - SuperDock/Limo/LimoFigure.swift
+      - SuperDock/Limo/LimoPose.swift
+      - SuperDock/Limo/LimoProps.swift
+      - SuperDock/Widgets/AI/AILimitsView.swift
+      - SuperDock/Widgets/AI/AIParts.swift
+      - SuperDock/Widgets/AI/AgentsBoardView.swift
+      - SuperDock/Widgets/Time/DateTile.swift
+      - SuperDock/Widgets/Time/TimeTiles.swift
+      - SuperDock/Widgets/Time/TimeMath.swift
+      - SuperDock/Services/AIData.swift
+      - SuperDock/Widgets/Core/Layout.swift
+      - SuperDock/Widgets/Core/JSONFile.swift
+    info:
+      path: SuperDockWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: SuperDock
+        # Must match the app, or the extension is rejected at install.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: SuperDockWidgets/SuperDockWidgets.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        # Read-only, and only what the widgets show: SuperDock's support folder (themes, pictures, Claude limits),
+        # Claude Code's session status files and Codex's session logs (metadata only; see docs/ai-data-sources.md).
+        # Paths are relative to the home folder.
+        com.apple.security.temporary-exception.files.home-relative-path.read-only:
+          - /Library/Application Support/SuperDock/
+          - /.claude/sessions/
+          - /.codex/sessions/
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.superdock.SuperDock.Widgets
+        ENABLE_HARDENED_RUNTIME: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+
   SuperDockTests:
     type: bundle.unit-test
     platform: macOS
@@ -88,6 +139,8 @@ targets:
       - SuperDock/Widgets/Dev/DevParsing.swift
       - SuperDock/Widgets/Productivity/ProductivityText.swift
       - SuperDock/Limo/LimoPose.swift
+      - SuperDock/DesignSystem/Tokens.swift
+      - SuperDock/DesktopWidgets/DesktopWidgetTheme.swift
       - path: SuperDockTests/Fixtures
         buildPhase: none
     settings:

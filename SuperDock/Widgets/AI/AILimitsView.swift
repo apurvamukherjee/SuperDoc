@@ -31,6 +31,34 @@ struct AILimit: Identifiable, Equatable {
     func shown(remaining: Bool) -> Double { remaining ? 100 - used : used }
 }
 
+extension AILimit {
+    init(window: LimitWindow, provider: AIProvider, isPrimary: Bool, now: Date) {
+        let isWeek = window.label == String(localized: "Week")
+        let resetsIn = window.resetsAt.map { $0.timeIntervalSince(now) }.flatMap { $0 > 0 ? $0 : nil }
+        self.init(provider: provider, name: isWeek ? String(localized: "Wk") : window.label,
+                  longName: isWeek ? String(localized: "Weekly") : window.label == String(localized: "5h")
+                      ? String(localized: "5-hour") : window.label,
+                  used: window.usedPercent(at: now), resetsIn: resetsIn,
+                  resetDay: window.resetsAt?.formatted(.dateTime.weekday(.abbreviated)), isPrimary: isPrimary)
+    }
+}
+
+extension AILimitsView.Content {
+    /// What to show for `providers`, resolved against `now`. Shared by the bar tile and the desktop widget.
+    init(usage: [AIProvider: AIUsage], providers: [AIProvider], claudeConnected: Bool, now: Date) {
+        if providers.contains(.claude), usage[.claude] == nil, !claudeConnected {
+            self = .connect
+            return
+        }
+        let limits = providers.flatMap { provider in
+            (usage[provider]?.windows ?? []).enumerated().map { index, window in
+                AILimit(window: window, provider: provider, isPrimary: index == 0, now: now)
+            }
+        }
+        self = limits.isEmpty ? .noData : .limits(limits)
+    }
+}
+
 /// AI Limits drawn from plain values. Compact: Watch-style rings. M: both 5-hour windows. W: all four with reset
 /// times. L: all four plus the next reset.
 struct AILimitsView: View {

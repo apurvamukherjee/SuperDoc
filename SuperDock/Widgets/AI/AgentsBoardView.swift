@@ -10,6 +10,23 @@ struct AgentItem: Identifiable, Equatable {
     var since: Date?
 }
 
+extension AgentStatus {
+    var title: String {
+        switch self {
+        case .working: String(localized: "Working")
+        case .needsInput: String(localized: "Needs input")
+        case .done: String(localized: "Done")
+        case .idle: String(localized: "Idle")
+        }
+    }
+}
+
+extension AgentItem {
+    init(_ session: AgentSession) {
+        self.init(id: session.id, project: session.project, tool: session.tool, status: session.status, since: session.since)
+    }
+}
+
 /// The coding-agents board drawn from plain values. Needs-you sorts first (the service orders them), is a filled
 /// coral chip, outlines the compact tile, and nudges twice when it appears; working pulses only while working.
 struct AgentsBoardView: View {

@@ -1,6 +1,7 @@
 included:
   - SuperDock
   - SuperDockTests
+  - SuperDockWidgets
 line_length: 140
 identifier_name:
   excluded: [ai, id, uv]

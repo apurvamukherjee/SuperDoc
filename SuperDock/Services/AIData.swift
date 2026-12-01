@@ -30,8 +30,132 @@ struct LimitWindow: Equatable, Identifiable {
     }
 }
 
+/// One provider's limit windows and when they were read.
+struct AIUsage: Equatable {
+    var windows: [LimitWindow]
+    var capturedAt: Date
+}
+
+/// Reads the current limits from disk. Shared by the bar's service and the sandboxed desktop widget, which pass
+/// in their own paths (the widget can't use `URL.applicationSupportDirectory`: in a sandbox that's its container).
+enum AIUsageReader {
+    /// The `rate_limits` file the Claude status line bridge saves. nil when it doesn't exist yet.
+    static func claude(limitsFile file: URL) -> AIUsage? {
+        guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+        do {
+            let modified = try file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? Date()
+            return AIUsage(windows: try ClaudeData.limits(from: Data(contentsOf: file)), capturedAt: modified)
+        } catch {
+            log.error("Claude limits unreadable: \(error)")
+            return nil
+        }
+    }
+
+    /// Newest Codex session with a token_count event; limits are account-wide, so any session will do.
+    static func codex(sessionsRoot root: URL) -> AIUsage? {
+        for rollout in CodexData.recentRollouts(root: root, days: 31) {
+            do {
+                if let windows = try CodexData.limits(in: rollout.url) {
+                    return AIUsage(windows: windows, capturedAt: rollout.modified)
+                }
+            } catch {
+                log.error("Codex rollout unreadable: \(error)")
+            }
+        }
+        return nil
+    }
+}
+
 enum AgentStatus: String, CaseIterable {
     case working, needsInput, done, idle
+}
+
+extension AgentStatus {
+    /// Board order: what needs you first.
+    var sortOrder: Int {
+        switch self {
+        case .needsInput: 0
+        case .working: 1
+        case .done: 2
+        case .idle: 3
+        }
+    }
+}
+
+/// One live coding-agent session. Only status metadata, never prompt text.
+struct AgentSession: Identifiable, Equatable {
+    var id: String
+    var tool: AIProvider
+    var project: String
+    var status: AgentStatus
+    /// When the current status began, for "Working · 12m" and "2m ago". nil when the source can't tell.
+    var since: Date?
+}
+
+/// Reads agent sessions from disk. Shared by the bar's service (which caches Codex reads between its 1 s polls) and
+/// the sandboxed desktop widget (which reads once per reload).
+enum AgentSessionReader {
+    static let codexVisibleFor: TimeInterval = 30 * 60
+
+    static func sorted(_ sessions: [AgentSession]) -> [AgentSession] {
+        sessions.sorted { ($0.status.sortOrder, $0.project) < ($1.status.sortOrder, $1.project) }
+    }
+
+    static func claude(sessionsFolder folder: URL, now: Date) -> [AgentSession] {
+        let files: [URL]
+        do {
+            guard FileManager.default.fileExists(atPath: folder.path) else { return [] }
+            files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        } catch {
+            log.error("Can't list Claude sessions: \(error)")
+            return []
+        }
+        return files.filter { $0.pathExtension == "json" }.compactMap { file in
+            do {
+                let session = try JSONDecoder().decode(ClaudeData.Session.self, from: Data(contentsOf: file))
+                // Files outlive crashed processes; signal 0 only checks the pid exists. A sandbox gets EPERM for every
+                // pid, so the desktop widget can't tell a crashed session from a live one.
+                guard kill(session.pid, 0) == 0 || errno == EPERM else { return nil }
+                let changed = Date(timeIntervalSince1970: (session.statusUpdatedAt ?? session.updatedAt) / 1000)
+                return AgentSession(id: "claude-\(session.sessionId)", tool: .claude,
+                                    project: URL(fileURLWithPath: session.cwd).lastPathComponent,
+                                    status: AgentStatusRules.claude(status: session.status, changedAt: changed, now: now),
+                                    since: changed)
+            } catch {
+                // Claude rewrites these files constantly; a half-written read is normal and fixed on the next read.
+                log.debug("Skipping \(file.lastPathComponent): \(error)")
+                return nil
+            }
+        }
+    }
+
+    /// Rollouts written to in the last half hour, newest first.
+    static func recentCodexRollouts(root: URL, now: Date) -> [(url: URL, modified: Date)] {
+        CodexData.recentRollouts(root: root, days: 2, now: now).filter { now.timeIntervalSince($0.modified) < codexVisibleFor }
+    }
+
+    static func codexSession(rollout: URL, modified: Date, cwd: String?, lastEvent: String?, now: Date) -> AgentSession {
+        let status = AgentStatusRules.codex(lastEvent: lastEvent, modifiedAt: modified, now: now)
+        // A rollout's mtime is its last write: when a turn ended or asked, but not when work started.
+        return AgentSession(id: "codex-\(rollout.lastPathComponent)", tool: .codex,
+                            project: cwd.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "Codex",
+                            status: status, since: status == .working ? nil : modified)
+    }
+
+    /// Uncached Codex sessions, for a reader that runs once (the desktop widget).
+    static func codex(root: URL, now: Date) -> [AgentSession] {
+        recentCodexRollouts(root: root, now: now).map { rollout in
+            var cwd: String?
+            var lastEvent: String?
+            do {
+                cwd = try CodexData.cwd(of: rollout.url)
+                lastEvent = try CodexData.lastEventType(in: rollout.url)
+            } catch {
+                log.error("Codex rollout unreadable: \(error)")
+            }
+            return codexSession(rollout: rollout.url, modified: rollout.modified, cwd: cwd, lastEvent: lastEvent, now: now)
+        }
+    }
 }
 
 enum AgentStatusRules {

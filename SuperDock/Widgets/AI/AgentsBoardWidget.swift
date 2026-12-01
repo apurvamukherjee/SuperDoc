@@ -25,15 +25,6 @@ extension AgentStatus {
         case .idle: .gray
         }
     }
-
-    var title: String {
-        switch self {
-        case .working: String(localized: "Working")
-        case .needsInput: String(localized: "Needs input")
-        case .done: String(localized: "Done")
-        case .idle: String(localized: "Idle")
-        }
-    }
 }
 
 /// Reads the service and hands plain values to `AgentsBoardView`.
@@ -43,9 +34,7 @@ private struct AgentsBoardTile: View {
     var body: some View {
         // The minute tick only moves "12m" / "2m ago"; status changes arrive through the service.
         TimelineView(.everyMinute) { context in
-            AgentsBoardView(agents: service.sessions.map {
-                AgentItem(id: $0.id, project: $0.project, tool: $0.tool, status: $0.status, since: $0.since)
-            }, now: context.date)
+            AgentsBoardView(agents: service.sessions.map(AgentItem.init), now: context.date)
         }
         .onAppear { service.subscribe() }
         .onDisappear { service.unsubscribe() }

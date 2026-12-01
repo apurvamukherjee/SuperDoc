@@ -19,6 +19,8 @@ struct TileContext: Equatable, Sendable {
     var accent: Color = Palette.progress
     /// Bar corner radius − 6, at least 4.
     var radius: CGFloat = 12
+    /// Desktop widgets: their margins become the tile padding, so bleeds (`tileBleed`) reach the widget's edges.
+    var paddingOverride: CGFloat?
 
     static let spacing: CGFloat = 6
     /// The design is drawn at an 85 pt bar.
@@ -35,7 +37,7 @@ struct TileContext: Equatable, Sendable {
     /// Type and stroke scale relative to the design unit. Clamped so a huge Dock gets room, not billboard text.
     var scale: CGFloat { min(max(unit / Self.designUnit, 0.62), 1.3) }
 
-    var padding: CGFloat { min(max((6 * scale).rounded(), 4), 8) }
+    var padding: CGFloat { paddingOverride ?? min(max((6 * scale).rounded(), 4), 8) }
 
     var frame: CGSize {
         let length = Self.length(columns: columns, unit: unit)
