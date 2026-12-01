@@ -132,19 +132,3 @@ extension ClipItem {
         }
     }
 }
-
-extension Color {
-    /// "#RGB", "#RRGGBB" or "#RRGGBBAA".
-    init?(hex: String) {
-        var digits = hex.trimmingCharacters(in: .whitespaces)
-        if digits.hasPrefix("#") { digits.removeFirst() }
-        if digits.count == 3 { digits = digits.map { "\($0)\($0)" }.joined() }
-        guard digits.count == 6 || digits.count == 8, let value = UInt64(digits, radix: 16) else { return nil }
-        let hasAlpha = digits.count == 8
-        let red = Double((value >> (hasAlpha ? 24 : 16)) & 0xFF) / 255
-        let green = Double((value >> (hasAlpha ? 16 : 8)) & 0xFF) / 255
-        let blue = Double((value >> (hasAlpha ? 8 : 0)) & 0xFF) / 255
-        let alpha = hasAlpha ? Double(value & 0xFF) / 255 : 1
-        self.init(.sRGB, red: red, green: green, blue: blue, opacity: alpha)
-    }
-}
