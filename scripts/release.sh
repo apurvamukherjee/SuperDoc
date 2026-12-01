@@ -60,6 +60,8 @@ sign "$SPARKLE/Autoupdate"
 sign "$SPARKLE/Updater.app"
 sign "$APP/Contents/Frameworks/Sparkle.framework"
 sign "$APP/Contents/Frameworks/MediaRemoteAdapter.framework"
+# WidgetKit only loads a sandboxed extension, so it keeps its own entitlements when re-signed.
+sign --entitlements SuperDockWidgets/SuperDockWidgets.entitlements "$APP/Contents/PlugIns/SuperDockWidgets.appex"
 sign --entitlements SuperDock/Resources/SuperDock.entitlements "$APP"
 codesign --verify --deep --strict "$APP"
 

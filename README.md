@@ -58,7 +58,7 @@ Every screen in SuperDock is built from one small design system: a few surface s
 > [!NOTE]
 > The pictures of the app are drawn by the app itself: `SuperDock -renderGallery <folder>` renders the real SwiftUI views offscreen with sample data. Liquid Glass and Frosted materials can't be captured offscreen, so those panels use a close colour match; on your Mac they're real glass.
 
-**Chapters:** [The bar](#1-the-bar) · [AI limits & agents](#2-ai-limits--coding-agents) · [Widgets](#3-the-widget-catalog) · [Tile kit](#4-the-tile-kit) · [Limo](#5-limo) · [Onboarding](#6-onboarding) · [Settings](#7-settings) · [Around the bar](#8-around-the-bar) · [Design rules](#9-design-rules)
+**Chapters:** [The bar](#1-the-bar) · [AI limits & agents](#2-ai-limits--coding-agents) · [Widgets](#3-the-widget-catalog) · [Tile kit](#4-the-tile-kit) · [Limo](#5-limo) · [Onboarding](#6-onboarding) · [Settings](#7-settings) · [Around the bar](#8-around-the-bar) · [Desktop widgets](#9-desktop-widgets) · [Design rules](#10-design-rules)
 
 ## 1. The bar
 
@@ -210,7 +210,17 @@ The panels that open from the bar, the notch and your keyboard, in the same styl
 <img src="docs/images/mockups/08-around-the-bar-windows-clipboard-notch-popovers.jpg" alt="Around-the-bar mockup" width="100%">
 </details>
 
-## 9. Design rules
+## 9. Desktop widgets
+
+AI Limits, Coding Agents and Date also come as macOS desktop widgets, small and medium. They're the bar's own tiles, so they look the same. Add them from the desktop: right-click → **Edit Widgets** → search "SuperDock". Right-click a placed widget → **Edit** to pick its theme.
+
+Themes are **Automatic** (follows light and dark mode), **Dark**, **Light** and **Paper**, plus your own: make a theme from a picture or a color/gradient in **Settings → Appearance → Desktop widget themes**, choose light or dark text, and dim a busy picture so the numbers stay readable. Pictures and colors show when **Widget style** is **Full-color** (System Settings → Desktop & Dock); when macOS dims widgets to monochrome or Liquid Glass, it replaces every widget's background with its own.
+
+The widgets read your limits and sessions themselves, so they keep working when SuperDock isn't running. While it is, SuperDock nudges them when something changes: within a minute when an agent needs you.
+
+<img src="docs/images/ui/desktop-widgets.jpg" alt="AI Limits, Coding Agents and Date desktop widgets, small and medium, in every built-in theme and two custom gradients" width="100%">
+
+## 10. Design rules
 
 The rules every screen follows. The code lives in [`SuperDock/DesignSystem/`](SuperDock/DesignSystem/).
 
@@ -263,6 +273,7 @@ The full brief is [design/DESIGN_BRIEF.md](design/DESIGN_BRIEF.md); full-resolut
 - **Styles**: Liquid Glass, Frosted, Solid or Paper, plus corner radius, opacity and accent color
 - **Launchpad** (⌃⌥⌘L) with custom icons
 - **Live wallpapers**: an animated aurora or your own video
+- **Desktop widgets**: AI Limits, Coding Agents and Date on your desktop, themed with your own pictures and colors
 - **Dock replacement mode**: hide the system Dock and let SuperDock take its place. Your Dock settings come back when you turn it off.
 
 ### 🔌 Plugins
@@ -277,7 +288,7 @@ A plugin is a single JSON file: an `https` URL, plus which values to show from t
 | Clipboard items, stored only on this Mac | stores concealed or password items |
 | Weather from Open-Meteo, for your chosen city | asks for an account |
 
-Each permission is only requested when a feature that needs it is turned on. Screen Recording is only for window previews; Automation is only for Quick Actions and Now Playing cover art.
+The desktop widgets are sandboxed and can only read the AI status files and SuperDock's own folder, read-only. Each permission is only requested when a feature that needs it is turned on. Screen Recording is only for window previews; Automation is only for Quick Actions and Now Playing cover art.
 
 ## Performance
 

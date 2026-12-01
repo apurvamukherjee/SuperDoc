@@ -59,7 +59,7 @@ struct ProfilesSettings: View {
     }
 }
 
-/// Settings → Appearance: bar theme and live wallpaper, with the user's own tiles as a live preview.
+/// Settings → Appearance: bar theme, live wallpaper and desktop widget themes, with the user's own tiles as a live preview.
 struct AppearanceSettings: View {
     @AppStorage(AppearancePrefs.styleKey) private var style = BarStyle.glass
     @AppStorage(AppearancePrefs.cornerRadiusKey) private var cornerRadius = AppearancePrefs.defaultCornerRadius
@@ -118,6 +118,7 @@ struct AppearanceSettings: View {
                     Text("Pauses while the displays sleep. Uses more battery than a still wallpaper.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+                DesktopWidgetThemesSection()
             }
             .formStyle(.grouped)
         }

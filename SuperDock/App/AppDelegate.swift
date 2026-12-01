@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         windowFeatures = WindowFeatures(tracker: tracker, alerts: limo) { [weak bar] in bar?.visibleFrame }
         clipboardFeatures = ClipboardFeatures()
         wallpaper = LiveWallpaper()
+        DesktopWidgetReloads.watchPlacedWidgets()
 
         HotKeys.shared.register(.init(keyCode: kVK_ANSI_L, modifiers: controlKey | optionKey | cmdKey)) { Launchpad.shared.toggle() }
         HotKeys.shared.register(.init(keyCode: kVK_ANSI_P, modifiers: controlKey | optionKey | cmdKey)) {

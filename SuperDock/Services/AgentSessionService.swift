@@ -9,14 +9,7 @@ private let log = Logger(subsystem: "dev.superdock.SuperDock", category: "agents
 final class AgentSessionService {
     static let shared = AgentSessionService()
 
-    struct Session: Identifiable, Equatable {
-        var id: String
-        var tool: AIProvider
-        var project: String
-        var status: AgentStatus
-        /// When the current status began, for "Working · 12m" and "2m ago". nil when the source can't tell.
-        var since: Date?
-    }
+    typealias Session = AgentSession
 
     private(set) var sessions: [Session] = []
 
@@ -25,7 +18,6 @@ final class AgentSessionService {
 
     // ponytail: 1 s poll of a few tiny files while subscribed; FSEvents if the board ever needs to be instant.
     private static let interval: TimeInterval = 1
-    private static let codexVisibleFor: TimeInterval = 30 * 60
     private static let claudeSessions = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude/sessions")
     private static let codexRoot = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".codex/sessions")
 
@@ -56,45 +48,20 @@ final class AgentSessionService {
 
     private func refresh() {
         let now = Date()
-        let next = (claudeSessions(now: now) + codexSessions(now: now))
-            .sorted { ($0.status.sortOrder, $0.project) < ($1.status.sortOrder, $1.project) }
+        let next = AgentSessionReader.sorted(AgentSessionReader.claude(sessionsFolder: Self.claudeSessions, now: now)
+                                             + codexSessions(now: now))
         let previous = Dictionary(sessions.map { ($0.id, $0.status) }, uniquingKeysWith: { first, _ in first })
         for session in next where previous[session.id] == .working && [.done, .needsInput].contains(session.status) {
             onAlert?(session)
         }
-        if next != sessions { sessions = next }
-    }
-
-    private func claudeSessions(now: Date) -> [Session] {
-        let files: [URL]
-        do {
-            guard FileManager.default.fileExists(atPath: Self.claudeSessions.path) else { return [] }
-            files = try FileManager.default.contentsOfDirectory(at: Self.claudeSessions, includingPropertiesForKeys: nil)
-        } catch {
-            log.error("Can't list Claude sessions: \(error)")
-            return []
-        }
-        return files.filter { $0.pathExtension == "json" }.compactMap { file in
-            do {
-                let session = try JSONDecoder().decode(ClaudeData.Session.self, from: Data(contentsOf: file))
-                // Files outlive crashed processes; signal 0 only checks the pid exists.
-                guard kill(session.pid, 0) == 0 || errno == EPERM else { return nil }
-                let changed = Date(timeIntervalSince1970: (session.statusUpdatedAt ?? session.updatedAt) / 1000)
-                return Session(id: "claude-\(session.sessionId)", tool: .claude,
-                               project: URL(fileURLWithPath: session.cwd).lastPathComponent,
-                               status: AgentStatusRules.claude(status: session.status, changedAt: changed, now: now),
-                               since: changed)
-            } catch {
-                // Claude rewrites these files constantly; a half-written read is normal and fixed on the next tick.
-                log.debug("Skipping \(file.lastPathComponent): \(error)")
-                return nil
-            }
-        }
+        guard next != sessions else { return }
+        let newlyNeedsYou = next.contains { $0.status == .needsInput && previous[$0.id] != .needsInput }
+        sessions = next
+        DesktopWidgetReloads.agentsChanged(urgent: newlyNeedsYou)
     }
 
     private func codexSessions(now: Date) -> [Session] {
-        let recent = CodexData.recentRollouts(root: Self.codexRoot, days: 2)
-            .filter { now.timeIntervalSince($0.modified) < Self.codexVisibleFor }
+        let recent = AgentSessionReader.recentCodexRollouts(root: Self.codexRoot, now: now)
         codexCache = codexCache.filter { cached in recent.contains { $0.url == cached.key } }
         return recent.map { rollout in
             if codexCache[rollout.url]?.modified != rollout.modified {
@@ -107,23 +74,8 @@ final class AgentSessionService {
                 }
             }
             let cached = codexCache[rollout.url]
-            let status = AgentStatusRules.codex(lastEvent: cached?.lastEvent, modifiedAt: rollout.modified, now: now)
-            // A rollout's mtime is its last write: when a turn ended or asked, but not when work started.
-            return Session(id: "codex-\(rollout.url.lastPathComponent)", tool: .codex,
-                           project: cached?.cwd.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "Codex",
-                           status: status, since: status == .working ? nil : rollout.modified)
-        }
-    }
-}
-
-extension AgentStatus {
-    /// Board order: what needs you first.
-    var sortOrder: Int {
-        switch self {
-        case .needsInput: 0
-        case .working: 1
-        case .done: 2
-        case .idle: 3
+            return AgentSessionReader.codexSession(rollout: rollout.url, modified: rollout.modified, cwd: cached?.cwd,
+                                                   lastEvent: cached?.lastEvent, now: now)
         }
     }
 }

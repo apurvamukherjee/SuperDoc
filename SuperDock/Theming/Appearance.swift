@@ -1,20 +1,6 @@
 import AppKit
 import SwiftUI
 
-enum BarStyle: String, CaseIterable {
-    case glass, frosted, dark, light, paper
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .glass: "Liquid Glass"
-        case .frosted: "Frosted"
-        case .dark: "Solid dark"
-        case .light: "Solid light"
-        case .paper: "Paper"
-        }
-    }
-}
-
 /// Bar look, shared by Settings (@AppStorage) and the bar.
 enum AppearancePrefs {
     static let styleKey = "appearance.style"

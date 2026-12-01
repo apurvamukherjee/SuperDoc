@@ -57,25 +57,8 @@ private struct AILimitsTile: View {
     }
 
     private func content(now: Date) -> AILimitsView.Content {
-        if settings.providers != .codex, service.usage[.claude] == nil, !ClaudeStatusLineBridge.standard.isConnected {
-            return .connect
-        }
-        let limits = settings.providers.list.flatMap { provider in
-            (service.usage[provider]?.windows ?? []).enumerated().map { index, window in
-                Self.limit(window, provider: provider, isPrimary: index == 0, now: now)
-            }
-        }
-        return limits.isEmpty ? .noData : .limits(limits)
-    }
-
-    static func limit(_ window: LimitWindow, provider: AIProvider, isPrimary: Bool, now: Date) -> AILimit {
-        let isWeek = window.label == String(localized: "Week")
-        let resetsIn = window.resetsAt.map { $0.timeIntervalSince(now) }.flatMap { $0 > 0 ? $0 : nil }
-        return AILimit(provider: provider, name: isWeek ? String(localized: "Wk") : window.label,
-                       longName: isWeek ? String(localized: "Weekly") : window.label == String(localized: "5h")
-                           ? String(localized: "5-hour") : window.label,
-                       used: window.usedPercent(at: now), resetsIn: resetsIn,
-                       resetDay: window.resetsAt?.formatted(.dateTime.weekday(.abbreviated)), isPrimary: isPrimary)
+        AILimitsView.Content(usage: service.usage, providers: settings.providers.list,
+                             claudeConnected: ClaudeStatusLineBridge.standard.isConnected, now: now)
     }
 
     private func openAISettings() {

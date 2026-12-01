@@ -6,6 +6,20 @@ extension Color {
         self.init(.sRGB, red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255,
                   blue: Double(rgb & 0xFF) / 255, opacity: opacity)
     }
+
+    /// "#RGB", "#RRGGBB" or "#RRGGBBAA".
+    init?(hex: String) {
+        var digits = hex.trimmingCharacters(in: .whitespaces)
+        if digits.hasPrefix("#") { digits.removeFirst() }
+        if digits.count == 3 { digits = digits.map { "\($0)\($0)" }.joined() }
+        guard digits.count == 6 || digits.count == 8, let value = UInt64(digits, radix: 16) else { return nil }
+        let hasAlpha = digits.count == 8
+        let red = Double((value >> (hasAlpha ? 24 : 16)) & 0xFF) / 255
+        let green = Double((value >> (hasAlpha ? 16 : 8)) & 0xFF) / 255
+        let blue = Double((value >> (hasAlpha ? 8 : 0)) & 0xFF) / 255
+        let alpha = hasAlpha ? Double(value & 0xFF) / 255 : 1
+        self.init(.sRGB, red: red, green: green, blue: blue, opacity: alpha)
+    }
 }
 
 /// Brand and semantic hues, measured off the design mockups. They read on every surface, so they don't vary by style;
@@ -36,8 +50,22 @@ enum Palette {
     static let creamDeep = Color(rgb: 0xE4DFD3)
 }
 
+enum BarStyle: String, CaseIterable {
+    case glass, frosted, dark, light, paper
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .glass: "Liquid Glass"
+        case .frosted: "Frosted"
+        case .dark: "Solid dark"
+        case .light: "Solid light"
+        case .paper: "Paper"
+        }
+    }
+}
+
 /// A bar style resolved against light/dark mode and Reduce Transparency: the only thing tile colours depend on.
-enum SurfaceStyle: String, CaseIterable, Sendable {
+enum SurfaceStyle: String, CaseIterable, Codable, Sendable {
     case glassDark = "glass-dark", glassLight = "glass-light"
     case frostedDark = "frosted-dark", frostedLight = "frosted-light"
     case solidDark = "solid-dark", solidLight = "solid-light"
