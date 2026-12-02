@@ -9,6 +9,67 @@ struct SuperDockWidgets: WidgetBundle {
         AILimitsDesktopWidget()
         AgentsDesktopWidget()
         DateDesktopWidget()
+        ClockDesktopWidget()
+        WorldClockDesktopWidget()
+        AnalogClockDesktopWidget()
+        ProgressDesktopWidget()
+        WeekNumberDesktopWidget()
+        MoonDesktopWidget()
+        MonthCalendarDesktopWidget()
+        PomodoroDesktopWidget()
+        TimerDesktopWidget()
+        StopwatchDesktopWidget()
+        WaterDesktopWidget()
+        NoteDesktopWidget()
+        TodoDesktopWidget()
+        DiceDesktopWidget()
+        EightBallDesktopWidget()
+        UUIDDesktopWidget()
+        PasswordDesktopWidget()
+        WeatherDesktopWidget()
+        SevenDayDesktopWidget()
+        SunDesktopWidget()
+        WeatherDetailDesktopWidget()
+        BatteryDesktopWidget()
+        DiskDesktopWidget()
+        UptimeDesktopWidget()
+        ThermalDesktopWidget()
+        CPUDesktopWidget()
+        MemoryDesktopWidget()
+        NetworkDesktopWidget()
+        NowPlayingDesktopWidget()
+        QuickActionsDesktopWidget()
+        WiFiDesktopWidget()
+        StackDesktopWidget()
+        AppLauncherDesktopWidget()
+        PortsDesktopWidget()
+        GitDesktopWidget()
+        UpNextDesktopWidget()
+        AgendaDesktopWidget()
+        RemindersDesktopWidget()
+        BirthdaysDesktopWidget()
+        CountdownDesktopWidget()
+        TimeZonesDesktopWidget()
+        MoodDesktopWidget()
+        HabitsDesktopWidget()
+        Top3DesktopWidget()
+        FocusStatsDesktopWidget()
+        BreakDesktopWidget()
+        AppTimeDesktopWidget()
+        ShortcutsDesktopWidget()
+        ContactsDesktopWidget()
+        HeadlinesDesktopWidget()
+        RatesDesktopWidget()
+        AirQualityDesktopWidget()
+        QuoteDesktopWidget()
+        MarketsDesktopWidget()
+        StepsDesktopWidget()
+        SleepDesktopWidget()
+        HeartRateDesktopWidget()
+        ActivityDesktopWidget()
+        WeightDesktopWidget()
+        PhotoFrameDesktopWidget()
+        DeviceBatteriesDesktopWidget()
     }
 }
 
@@ -78,23 +139,14 @@ struct DateDesktopWidget: Widget {
     }
 }
 
-enum EntryDates {
-    /// `count` dates a minute apart, from the start of the current minute.
-    static func minutes(from now: Date, count: Int) -> [Date] {
-        let start = Calendar.current.dateInterval(of: .minute, for: now)?.start ?? now
-        return (0..<count).map { start.addingTimeInterval(Double($0) * 60) }
-    }
-
-    /// Now, then the next `count` midnights.
-    static func days(from now: Date, count: Int, calendar: Calendar = .current) -> [Date] {
-        let today = calendar.startOfDay(for: now)
-        return [now] + (1...count).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
-    }
-}
-
 // MARK: - Configuration
 
-struct ThemedWidgetIntent: WidgetConfigurationIntent {
+/// Every SuperDock widget's configuration has a theme; some add their own parameters (minutes, city, metric…).
+protocol ThemedIntent: WidgetConfigurationIntent {
+    var theme: ThemeEntity? { get }
+}
+
+struct ThemedWidgetIntent: ThemedIntent {
     static let title: LocalizedStringResource = "Theme"
     static let description = IntentDescription("Make your own themes in SuperDock Settings → Appearance.")
 
@@ -142,29 +194,37 @@ struct ThemedEntry<Value>: TimelineEntry {
 }
 
 /// Every SuperDock widget: the chosen theme, plus what `read` says to show at each entry date.
-struct ThemedProvider<Value>: AppIntentTimelineProvider {
+struct ThemedProvider<Intent: ThemedIntent, Value>: AppIntentTimelineProvider {
     /// Shown in the widget gallery and as the placeholder.
     let sample: Value
     /// Reads the data once and returns the entries from `now` on; the timeline reloads when they run out.
-    let read: @Sendable (Date) -> [(date: Date, value: Value)]
+    let read: @Sendable (Intent, Date) async -> [(date: Date, value: Value)]
 
     func placeholder(in context: Context) -> ThemedEntry<Value> {
         ThemedEntry(date: .now, value: sample, theme: .automatic, image: nil)
     }
 
-    func snapshot(for configuration: ThemedWidgetIntent, in context: Context) async -> ThemedEntry<Value> {
-        let value = context.isPreview ? sample : read(.now).first?.value ?? sample
+    func snapshot(for configuration: Intent, in context: Context) async -> ThemedEntry<Value> {
+        if context.isPreview { return entries(configuration, [(.now, sample)])[0] }
+        let value = await read(configuration, .now).first?.value ?? sample
         return entries(configuration, [(.now, value)])[0]
     }
 
-    func timeline(for configuration: ThemedWidgetIntent, in context: Context) async -> Timeline<ThemedEntry<Value>> {
-        Timeline(entries: entries(configuration, read(.now)), policy: .atEnd)
+    func timeline(for configuration: Intent, in context: Context) async -> Timeline<ThemedEntry<Value>> {
+        Timeline(entries: entries(configuration, await read(configuration, .now)), policy: .atEnd)
     }
 
-    private func entries(_ configuration: ThemedWidgetIntent, _ values: [(date: Date, value: Value)]) -> [ThemedEntry<Value>] {
+    private func entries(_ configuration: Intent, _ values: [(date: Date, value: Value)]) -> [ThemedEntry<Value>] {
         let theme = DesktopWidgetTheme.named(configuration.theme?.id)
         let image = theme.imageURL().flatMap(NSImage.init(contentsOf:))
         return values.map { ThemedEntry(date: $0.date, value: $0.value, theme: theme, image: image) }
+    }
+}
+
+extension ThemedProvider where Intent == ThemedWidgetIntent {
+    /// Widgets whose only setting is the theme.
+    init(sample: Value, read: @escaping @Sendable (Date) async -> [(date: Date, value: Value)]) {
+        self.init(sample: sample, read: { _, now in await read(now) })
     }
 }
 
@@ -172,6 +232,8 @@ struct ThemedProvider<Value>: AppIntentTimelineProvider {
 
 struct ThemedWidgetView<Value, Content: View>: View {
     let entry: ThemedEntry<Value>
+    /// The bar layout a medium widget draws: `.wide` for tiles whose bar sizes start at W (Month Calendar, 7-Day).
+    var mediumSize = TileSize.medium
     @ViewBuilder let content: (Value, Date) -> Content
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -182,7 +244,8 @@ struct ThemedWidgetView<Value, Content: View>: View {
         // recolours the content by brightness, which only reads if the content was drawn light-on-dark.
         let style = renderingMode == .fullColor ? entry.theme.surface(isDark: colorScheme == .dark) : .glassDark
         let surface = SurfaceTokens(style)
-        DesktopTile(size: family == .systemSmall ? .compact : .medium, surface: surface) { content(entry.value, entry.date) }
+        let size: TileSize = family == .systemSmall ? .compact : family == .systemLarge ? .large : mediumSize
+        DesktopTile(size: size, surface: surface) { content(entry.value, entry.date) }
             .containerBackground(for: .widget) {
                 DesktopThemeBackground(theme: entry.theme, surface: surface, image: entry.image)
             }

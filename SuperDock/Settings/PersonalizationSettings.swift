@@ -119,6 +119,12 @@ struct AppearanceSettings: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 DesktopWidgetThemesSection()
+                DesktopWidgetDataSection()
+                DesktopWidgetPermissionsSection()
+                FavoriteContactsSection()
+                FinnhubKeySection()
+                HealthSection()
+                PhotoFolderSection()
             }
             .formStyle(.grouped)
         }

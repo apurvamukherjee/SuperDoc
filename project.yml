@@ -42,6 +42,9 @@ targets:
       properties:
         # Hardened runtime blocks Apple Events without this; only Quick Actions use them.
         com.apple.security.automation.apple-events: true
+        # The hardened runtime blocks EventKit and Contacts without these; desktop widgets ask for them on demand.
+        com.apple.security.personal-information.calendars: true
+        com.apple.security.personal-information.addressbook: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.superdock.SuperDock
@@ -77,6 +80,24 @@ targets:
       - SuperDockWidgets
       - SuperDock/DesktopWidgets/DesktopWidgetTheme.swift
       - SuperDock/DesktopWidgets/DesktopWidgetViews.swift
+      - SuperDock/DesktopWidgets/SharedFiles.swift
+      - SuperDock/DesktopWidgets/WidgetCommand.swift
+      - SuperDock/DesktopWidgets/SuperDockLink.swift
+      - SuperDock/DesktopWidgets/EntryDates.swift
+      - SuperDock/DesktopWidgets/AppFedFiles.swift
+      - SuperDock/DesktopWidgets/AppFedView.swift
+      - SuperDock/DesktopWidgets/WidgetPermissions.swift
+      - SuperDock/DesktopWidgets/GatedView.swift
+      - SuperDock/DesktopWidgets/CalendarFiles.swift
+      - SuperDock/DesktopWidgets/CalendarViews.swift
+      - SuperDock/DesktopWidgets/PersonalFiles.swift
+      - SuperDock/DesktopWidgets/PersonalViews.swift
+      - SuperDock/DesktopWidgets/InfoFiles.swift
+      - SuperDock/DesktopWidgets/InfoViews.swift
+      - SuperDock/DesktopWidgets/HealthFiles.swift
+      - SuperDock/DesktopWidgets/HealthViews.swift
+      - SuperDock/DesktopWidgets/DeviceFiles.swift
+      - SuperDock/DesktopWidgets/DeviceViews.swift
       - path: SuperDock/DesignSystem
         excludes: [GalleryRenderer.swift, GallerySamples.swift]
       - SuperDock/Limo/LimoFace.swift
@@ -92,6 +113,34 @@ targets:
       - SuperDock/Services/AIData.swift
       - SuperDock/Widgets/Core/Layout.swift
       - SuperDock/Widgets/Core/JSONFile.swift
+      # Bar files that compile in the extension as they are; their SuperWidget wrappers are unused here. A file joins
+      # only if everything it references already does (checked by building the SuperDockWidgets target).
+      - SuperDock/Widgets/Core/SuperWidget.swift
+      - SuperDock/Widgets/Time/ClockWidget.swift
+      - SuperDock/Widgets/Time/TimeWidgets.swift
+      - SuperDock/Widgets/Time/CalendarTiles.swift
+      - SuperDock/Widgets/Time/MoonTile.swift
+      - SuperDock/Widgets/Productivity/ProductivityTiles.swift
+      - SuperDock/Widgets/Productivity/ProductivityText.swift
+      - SuperDock/Widgets/Fun/FunWidgets.swift
+      - SuperDock/Widgets/Dev/DevWidgets.swift
+      - SuperDock/Widgets/Dev/DevParsing.swift
+      - SuperDock/Widgets/Dev/GitStatusView.swift
+      - SuperDock/Services/WeatherService.swift
+      - SuperDock/Widgets/Weather/WeatherWidget.swift
+      - SuperDock/Widgets/Weather/WeatherExtraWidgets.swift
+      - SuperDock/Widgets/Weather/SunWidget.swift
+      - SuperDock/Widgets/Weather/WeatherDetailWidget.swift
+      - SuperDock/Services/SystemStatsService.swift
+      - SuperDock/Widgets/System/CPUWidget.swift
+      - SuperDock/Widgets/System/SystemWidgets.swift
+      - SuperDock/Widgets/System/BatteryWidget.swift
+      - SuperDock/Widgets/System/ThermalWidget.swift
+      - SuperDock/Widgets/Controls/ControlViews.swift
+      - SuperDock/Widgets/Controls/NowPlayingView.swift
+      - SuperDock/Widgets/Controls/QuickAction.swift
+      - SuperDock/Widgets/Files/StackFace.swift
+      - SuperDock/Widgets/Files/AppLauncherView.swift
     info:
       path: SuperDockWidgets/Info.plist
       properties:
@@ -112,6 +161,12 @@ targets:
           - /Library/Application Support/SuperDock/
           - /.claude/sessions/
           - /.codex/sessions/
+        # The one folder widgets write: trackers they change and commands for the app (SharedFiles). The app creates
+        # it at launch; the sandbox can't create it while the read-only parent is missing.
+        com.apple.security.temporary-exception.files.home-relative-path.read-write:
+          - /Library/Application Support/SuperDock/Widgets/
+        # Weather, rates, headlines and prices fetch their own data (spec §3.2), only while such a widget is placed.
+        com.apple.security.network.client: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.superdock.SuperDock.Widgets
@@ -141,6 +196,22 @@ targets:
       - SuperDock/Limo/LimoPose.swift
       - SuperDock/DesignSystem/Tokens.swift
       - SuperDock/DesktopWidgets/DesktopWidgetTheme.swift
+      - SuperDock/DesktopWidgets/SharedFiles.swift
+      - SuperDock/DesktopWidgets/FolderWatcher.swift
+      - SuperDock/DesktopWidgets/SharedMigration.swift
+      - SuperDock/DesktopWidgets/WidgetCommand.swift
+      - SuperDock/DesktopWidgets/SuperDockLink.swift
+      - SuperDock/Dock/BarVisibility.swift
+      - SuperDock/App/Onboarding/OnboardingFlow.swift
+      - SuperDock/DesktopWidgets/EntryDates.swift
+      - SuperDock/DesktopWidgets/CountdownAlerts.swift
+      - SuperDock/DesktopWidgets/AppFedFiles.swift
+      - SuperDock/DesktopWidgets/WidgetPermissions.swift
+      - SuperDock/DesktopWidgets/CalendarFiles.swift
+      - SuperDock/DesktopWidgets/PersonalFiles.swift
+      - SuperDock/DesktopWidgets/InfoFiles.swift
+      - SuperDock/DesktopWidgets/HealthFiles.swift
+      - SuperDock/DesktopWidgets/DeviceFiles.swift
       - path: SuperDockTests/Fixtures
         buildPhase: none
     settings:

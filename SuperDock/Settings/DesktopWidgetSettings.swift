@@ -138,6 +138,46 @@ private struct DesktopThemeRow: View {
     }
 }
 
+/// Settings → Appearance → Desktop widget data: what desktop widgets can't ask for themselves (WidgetKit has no text
+/// input or folder picker), the weather city and the repository Git Status watches.
+struct DesktopWidgetDataSection: View {
+    @State private var prefs = JSONFile.load(DesktopWidgetPrefs.self, from: SharedFiles.url(.prefs)) ?? DesktopWidgetPrefs()
+
+    var body: some View {
+        Section {
+            WeatherSettings(settings: Binding(get: { WeatherWidget.Settings(place: prefs.place, unit: prefs.unit) },
+                                              set: { prefs.place = $0.place; prefs.unit = $0.unit }))
+            LabeledContent("Git repository") {
+                HStack {
+                    Text(prefs.gitRepository.isEmpty ? "None" : (prefs.gitRepository as NSString).lastPathComponent)
+                    Button("Choose Folder…", action: chooseRepository)
+                }
+            }
+        } header: {
+            Text("Desktop widget data")
+        } footer: {
+            Text("The Weather widgets show this city. Git Status watches this repository.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .onChange(of: prefs) { _, prefs in
+            SharedFiles.update(.prefs, empty: DesktopWidgetPrefs()) {
+                $0.place = prefs.place
+                $0.unit = prefs.unit
+                $0.gitRepository = prefs.gitRepository
+            }
+            DesktopWidgetReloads.prefsChanged()
+        }
+    }
+
+    private func chooseRepository() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        prefs.gitRepository = url.path
+    }
+}
+
 #if DEBUG
 extension GallerySheets {
     /// `-renderGallery`: each widget, small and medium, in every built-in theme plus a dark and a light gradient.
@@ -180,6 +220,145 @@ private struct DesktopWidgetsSheet: View {
         }
         .padding(32)
         .background(LinearGradient(colors: [Color(rgb: 0x3B4A6B), Color(rgb: 0x9AA7BF)], startPoint: .top, endPoint: .bottom))
+    }
+}
+extension GallerySheets {
+    /// `-renderGallery`: every ported desktop widget at its sizes, dark then light, and the app-fed states.
+    @MainActor static var desktopPorts: AnyView? { AnyView(DesktopPortsSheet()) }
+}
+
+private struct DesktopPortsSheet: View {
+    private let now = Date(timeIntervalSince1970: 1_796_220_000)   // a fixed afternoon, so renders are repeatable
+    private let battery = SystemStatsService.Battery(level: 0.72, isCharging: false, isOnPower: false, minutesRemaining: 312,
+                                                     minutesToFull: nil)
+    private let disk = SystemStatsService.Disk(available: 212_000_000_000, total: 494_000_000_000, purgeable: 18_000_000_000,
+                                               name: "Macintosh HD")
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 32) {
+            ForEach([true, false], id: \.self) { isDark in
+                VStack(alignment: .leading, spacing: 18) {
+                    row("Time") { time(isDark) }
+                    row("Productivity") { productivity(isDark) }
+                    row("Fun & Dev") { funDev(isDark) }
+                    row("Weather") { weather(isDark) }
+                    row("System") { system(isDark) }
+                    row("Media & controls") { media(isDark) }
+                    row("Files & dev") { filesDev(isDark) }
+                }
+            }
+            row("States") { states }
+        }
+        .padding(32)
+        .background(LinearGradient(colors: [Color(rgb: 0x3B4A6B), Color(rgb: 0x9AA7BF)], startPoint: .top, endPoint: .bottom))
+    }
+
+    private func row<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        HStack(alignment: .top, spacing: 16) {
+            Text(verbatim: title).foregroundStyle(.white).frame(width: 120, alignment: .leading)
+            content()
+        }
+    }
+
+    private func widget<Content: View>(_ isDark: Bool, _ size: TileSize = .compact,
+                                       @ViewBuilder content: () -> Content) -> some View {
+        DesktopWidgetPreview(theme: .automatic, isDark: isDark, size: size, content: content)
+    }
+
+    @ViewBuilder private func time(_ isDark: Bool) -> some View {
+        widget(isDark) { ClockWidgetView(date: now) }
+        widget(isDark, .medium) { ClockWidgetView(date: now) }
+        widget(isDark) { WorldClockView(date: now, zone: TimeZone(identifier: "Asia/Tokyo") ?? .gmt, city: "Tokyo") }
+        widget(isDark) { AnalogClockView(date: now, showsSeconds: false) }
+        widget(isDark) { PeriodProgressView(period: .year, date: now) }
+        widget(isDark, .medium) { PeriodProgressView(period: .month, date: now) }
+        widget(isDark) { WeekNumberView(week: 49, weeksInYear: 53) }
+        widget(isDark, .medium) { MoonPhaseView(phase: MoonPhase(date: now)) }
+        widget(isDark, .wide) { MonthCalendarView(date: now) }
+    }
+
+    @ViewBuilder private func productivity(_ isDark: Bool) -> some View {
+        widget(isDark) { CountdownFace(label: "Focus", total: 1500, phase: .running(remaining: 754), tint: Palette.coral) }
+        widget(isDark) { CountdownFace(label: "Timer", total: 600, phase: .idle, tint: Palette.progress) }
+        widget(isDark) { StopwatchFace(elapsed: 84.6, isRunning: true) }
+        widget(isDark, .medium) { StopwatchFace(elapsed: 126.2, isRunning: false, lastLap: "Lap 2 · 0:41.3") }
+        widget(isDark) { WaterFace(glasses: 5, goal: 8) }
+        widget(isDark, .medium) { NoteTile(text: .constant("Call the landlord about the boiler"), isEditable: false) }
+        widget(isDark, .medium) {
+            TodoListTile(items: [TodoItem(title: "Ship 1.2"), TodoItem(title: "Review PR #212"), TodoItem(title: "Water plants")],
+                         allowsAdding: false)
+        }
+    }
+
+    @ViewBuilder private func funDev(_ isDark: Bool) -> some View {
+        widget(isDark) { DieView(face: 5) }
+        widget(isDark) { CoinView(heads: true) }
+        widget(isDark, .medium) { EightBallView(answer: EightBallWidget.answers[0], asks: 1) }
+        widget(isDark, .medium) { UUIDView(value: "3f2b8c1e-9d4a-4e7b-a1c2-5f6e7d8c9b0a", copied: true) }
+        widget(isDark) { PasswordView(length: 20, password: nil, copied: false) }
+    }
+
+    @ViewBuilder private func weather(_ isDark: Bool) -> some View {
+        let report = WeatherSamples.report()
+        widget(isDark) { CurrentWeatherView(report: report, city: "Lisbon", now: WeatherSamples.night) }
+        widget(isDark, .medium) { CurrentWeatherView(report: report, city: "Lisbon", now: WeatherSamples.night) }
+        widget(isDark, .wide) { ForecastView(report: report, unit: .celsius) }
+        widget(isDark, .medium) { SunView(report: report, now: WeatherSamples.night) }
+        widget(isDark) { WeatherDetailView(metric: .uv, report: report, unit: .celsius) }
+    }
+
+    @ViewBuilder private func system(_ isDark: Bool) -> some View {
+        let history = SystemHistory.sample
+        widget(isDark, .medium) { BatteryTileView(battery: battery) }
+        widget(isDark) { DiskTileView(disk: disk) }
+        widget(isDark, .medium) { UptimeTileView(boot: now - 3 * 86_400 - 4 * 3600, now: now) }
+        widget(isDark) { ThermalTileView(state: .fair) }
+        widget(isDark, .medium) { CPUTileView(usage: history.cpu.last, history: history.cpu, clusters: nil) }
+        widget(isDark) { MemoryTileView(memory: history.memory) }
+        widget(isDark, .medium) {
+            NetworkTileView(download: history.download.last, upload: history.upload.last,
+                            downloadHistory: history.download, uploadHistory: history.upload)
+        }
+    }
+
+    @ViewBuilder private func media(_ isDark: Bool) -> some View {
+        widget(isDark, .medium) {
+            NowPlayingView(track: NowPlayingTrack(title: "Night Drive", artist: "Sora Vale", album: "Low Tide", isPlaying: true,
+                                                  art: [Color(rgb: 0x3B2A6B), Color(rgb: 0xC2547A)], progress: 0.33,
+                                                  time: "1:24 / 4:12"))
+        }
+        widget(isDark) { NowPlayingView(track: nil) }
+        widget(isDark, .medium) {
+            QuickActionsView(items: [QuickAction.lock, .screenshot, .darkMode].map {
+                QuickActionsView.Item(id: $0.rawValue, symbol: $0.symbol, label: $0.title, isOn: $0 == .darkMode)
+            })
+        }
+        widget(isDark) { WiFiView(isOn: true) }
+    }
+
+    @ViewBuilder private func filesDev(_ isDark: Bool) -> some View {
+        widget(isDark) { StackFace(title: "Downloads", thumbnails: [], count: 24) }
+        widget(isDark, .medium) { StackFace(title: "Downloads", thumbnails: [], count: 24, newest: "Newest 2m ago") }
+        widget(isDark, .medium) {
+            AppLauncherView(apps: ["Safari", "Mail", "Notes", "Music", "Xcode"].map { LauncherApp(name: $0, icon: nil, action: .run {}) })
+        }
+        widget(isDark, .medium) {
+            PortsView(ports: [.init(port: 3000, process: "node"), .init(port: 5173, process: "vite"), .init(port: 8080, process: "java")])
+        }
+        widget(isDark, .medium) {
+            GitStatusView(phase: .ready(GitSnapshot(repo: "superdock",
+                                                    status: DevParsing.GitStatus(branch: "main", changed: 3, ahead: 1, behind: 0),
+                                                    commit: DevParsing.Commit(hash: "f22fe5c", date: now - 720,
+                                                                              subject: "Point Homebrew cask"))),
+                          now: now)
+        }
+    }
+
+    @ViewBuilder private var states: some View {
+        widget(true) { AppFedView(data: AppFed<Int>.closed) { _ in EmptyView() } }
+        widget(true) { AppFedView(data: AppFed<Int>.waiting) { _ in EmptyView() } }
+        widget(true) { WeatherNoCityView(detail: String(localized: "In SuperDock Settings → Appearance")) }
+        widget(false, .medium) { GitStatusView(phase: .chooseRepo, now: now) }
     }
 }
 #endif
