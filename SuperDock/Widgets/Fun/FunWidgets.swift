@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DiceWidget: SuperWidget {
-    enum Mode: String, Codable, CaseIterable { case dice, coin }
+    enum Mode: String, Codable, CaseIterable, Sendable { case dice, coin }
     struct Settings: Codable, Equatable {
         var mode = Mode.dice
         var sides = 6

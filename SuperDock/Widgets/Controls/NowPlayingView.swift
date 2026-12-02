@@ -1,5 +1,10 @@
 import SwiftUI
 
+/// What a Now Playing button asks the player to do.
+enum MediaCommand: String, CaseIterable, Sendable {
+    case playPause, next, previous
+}
+
 /// What the Now Playing tile shows, as plain values so the gallery can draw any state without a player.
 struct NowPlayingTrack {
     var title: String
@@ -21,7 +26,7 @@ struct NowPlayingTrack {
 struct NowPlayingView: View {
     @Environment(\.tile) private var tile
     var track: NowPlayingTrack?
-    var send: (NowPlayingService.Command) -> Void = { _ in }
+    var action: (MediaCommand) -> TileAction = { _ in .run {} }
 
     var body: some View {
         if let track {
@@ -29,7 +34,7 @@ struct NowPlayingView: View {
                       album: track.album.isEmpty ? nil : track.album, art: track.art, artwork: track.artwork,
                       isPlaying: track.isPlaying, progress: track.progress, time: track.time,
                       waveform: Self.waveform(for: track.title),
-                      onPlayPause: { send(.playPause) }, onNext: { send(.next) }, onPrevious: { send(.previous) })
+                      onPlayPause: action(.playPause), onNext: action(.next), onPrevious: action(.previous))
                 .background {
                     // Compact is all artwork; the kit only paints its tint there.
                     if tile.isCompact, let artwork = track.artwork {
@@ -101,5 +106,20 @@ private struct NothingPlayingView: View {
             if tile.showsDetail { Text("Press play anywhere").lineLimit(2).tileStyle(.detail) }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+extension NowPlayingTrack {
+    /// Progress and "2:08 / 4:12" at `date`, run forward from where playback was at `position.date`.
+    static func timing(position: (seconds: Double, date: Date)?, duration: Double?, isPlaying: Bool,
+                       at date: Date) -> (progress: Double?, time: String?) {
+        guard let position, let duration, duration > 0 else { return (nil, nil) }
+        let elapsed = position.seconds + (isPlaying ? date.timeIntervalSince(position.date) : 0)
+        let clamped = min(max(elapsed, 0), duration)
+        return (clamped / duration, "\(clock(clamped)) / \(clock(duration))")
+    }
+
+    private static func clock(_ seconds: Double) -> String {
+        Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
     }
 }

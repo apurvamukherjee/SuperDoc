@@ -31,18 +31,7 @@ final class NowPlayingService {
         var date: Date
     }
 
-    enum Command {
-        case playPause, next, previous
-
-        /// NX_KEYTYPE_* values from IOKit's ev_keymap.h.
-        var keyType: Int {
-            switch self {
-            case .playPause: 16
-            case .next: 17
-            case .previous: 18
-            }
-        }
-    }
+    typealias Command = MediaCommand
 
     private(set) var track: Track?
     /// Cover art for `track`, fetched from the player over Apple Events (one Automation prompt per player).
@@ -228,6 +217,17 @@ final class NowPlayingService {
                 data1: (command.keyType << 16) | ((isDown ? 0xA : 0xB) << 8), data2: -1
             )
             event?.cgEvent?.post(tap: .cghidEventTap)
+        }
+    }
+}
+
+extension MediaCommand {
+    /// NX_KEYTYPE_* values from IOKit's ev_keymap.h.
+    var keyType: Int {
+        switch self {
+        case .playPause: 16
+        case .next: 17
+        case .previous: 18
         }
     }
 }

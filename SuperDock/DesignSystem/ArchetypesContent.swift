@@ -102,9 +102,9 @@ struct MediaTile: View {
     var time: String?
     /// 0...1 levels for the L waveform.
     var waveform: [Double] = []
-    var onPlayPause: () -> Void = {}
-    var onNext: () -> Void = {}
-    var onPrevious: () -> Void = {}
+    var onPlayPause: TileAction = .run {}
+    var onNext: TileAction = .run {}
+    var onPrevious: TileAction = .run {}
 
     var body: some View {
         Group {
@@ -295,14 +295,14 @@ struct SliderTile: View {
         switch tile.size {
         case .compact:
             VStack(spacing: 4 * tile.scale) {
-                TileIconButton(symbol: symbol, label: label, diameter: 34, action: onSymbolTap)
+                TileIconButton(symbol: symbol, label: label, diameter: 34, action: .run(onSymbolTap))
                 Text("\(Int((value * 100).rounded()))").tileStyle(.value)
             }
         case .medium:
             TileSlider(value: $value, symbol: symbol, label: label)
         case .wide, .large:
             HStack(spacing: 10 * tile.scale) {
-                TileIconButton(symbol: symbol, label: label, diameter: 30, action: onSymbolTap)
+                TileIconButton(symbol: symbol, label: label, diameter: 30, action: .run(onSymbolTap))
                 TileSlider(value: $value, label: label)
                 Text("\(Int((value * 100).rounded()))").tileStyle(.value).frame(minWidth: 24 * tile.scale, alignment: .trailing)
             }

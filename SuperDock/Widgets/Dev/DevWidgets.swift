@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Copies text; `concealed` marks it the way password managers do, so clipboard histories (ours included) skip it.
 @MainActor
-private func copy(_ text: String, concealed: Bool = false) {
+func copyToPasteboard(_ text: String, concealed: Bool = false) {
     let pasteboard = NSPasteboard.general
     pasteboard.clearContents()
     pasteboard.setString(text, forType: .string)
@@ -57,7 +57,7 @@ private struct GenerateTile<Content: View>: View {
     var body: some View {
         Button {
             let next = generate()
-            copy(next, concealed: concealed)
+            copyToPasteboard(next, concealed: concealed)
             value = next
             copiedAt = Date()
         } label: {
@@ -259,9 +259,9 @@ private struct PortsTile: View {
     @State private var ports: [DevParsing.ListeningPort]?
 
     var body: some View {
-        PortsView(ports: ports) { port in
-            if let url = URL(string: "http://localhost:\(port.port)") { NSWorkspace.shared.open(url) }
-        }
+        PortsView(ports: ports, open: { port in
+            .run { if let url = URL(string: "http://localhost:\(port.port)") { NSWorkspace.shared.open(url) } }
+        })
         .task {
             while !Task.isCancelled {
                 // lsof exits non-zero when nothing listens, which runCommand reports as nil.
@@ -282,7 +282,7 @@ struct PortsView: View {
     @Environment(\.tile) private var tile
     /// nil while the first `lsof` runs.
     var ports: [DevParsing.ListeningPort]?
-    var onOpen: (DevParsing.ListeningPort) -> Void = { _ in }
+    var open: (DevParsing.ListeningPort) -> TileAction = { _ in .run {} }
 
     private var columns: Int { tile.isPortrait ? 1 : max(tile.columns - 1, 1) }
     private var perColumn: Int { tile.isPortrait ? max(Int(tile.contentSize.height / (22 * tile.scale)), 2) : 3 }
@@ -322,7 +322,7 @@ struct PortsView: View {
     }
 
     private func row(_ port: DevParsing.ListeningPort) -> some View {
-        Button { onOpen(port) } label: {
+        TileActionButton(action: open(port)) {
             TileChip {
                 HStack(spacing: 4 * tile.scale) {
                     Text(":\(String(port.port))").tileStyle(.mono, color: tile.surface.good)

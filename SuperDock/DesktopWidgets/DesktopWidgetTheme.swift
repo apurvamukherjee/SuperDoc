@@ -9,6 +9,61 @@ enum DesktopWidgetKind {
     static let aiLimits = "dev.superdock.ai-limits"
     static let agents = "dev.superdock.agents"
     static let date = "dev.superdock.date"
+
+    /// A ported bar widget's kind: its bar id under SuperDock's prefix (spec §3.5).
+    static func bar(_ id: String) -> String { "dev.superdock.\(id)" }
+
+    // Kinds the app reloads or feeds. Kinds only the extension names are spelled with `bar(_:)` there.
+    static let pomodoro = bar("productivity.pomodoro")
+    static let timer = bar("productivity.timer")
+    static let stopwatch = bar("productivity.stopwatch")
+    static let water = bar("productivity.water")
+    static let note = bar("productivity.note")
+    static let todo = bar("productivity.todo")
+    static let uuid = bar("dev.uuid")
+    static let password = bar("dev.password")
+    static let battery = bar("system.battery")
+    static let thermal = bar("system.thermal")
+    static let cpu = bar("system.cpu")
+    static let memory = bar("system.memory")
+    static let network = bar("system.network")
+    static let nowPlaying = bar("media.nowPlaying")
+    static let quickActions = bar("controls.quickActions")
+    static let wifi = bar("controls.wifi")
+    static let stack = bar("files.stack")
+    static let apps = "dev.superdock.files.apps"
+    static let ports = bar("dev.ports")
+    static let git = bar("dev.gitStatus")
+
+    // Part 3: new widgets, named `dev.superdock.<area>.<name>`.
+    static let upNext = "dev.superdock.calendar.upNext"
+    static let agenda = "dev.superdock.calendar.agenda"
+    static let reminders = "dev.superdock.calendar.reminders"
+    static let birthdays = "dev.superdock.calendar.birthdays"
+    static let countdown = "dev.superdock.calendar.countdown"
+    static let timeZones = "dev.superdock.calendar.timeZones"
+    static let mood = "dev.superdock.habits.mood"
+    static let habits = "dev.superdock.habits.habits"
+    static let breaks = "dev.superdock.habits.breaks"
+    static let top3 = "dev.superdock.focus.top3"
+    static let focusStats = "dev.superdock.focus.stats"
+    static let appTime = "dev.superdock.focus.appTime"
+    static let shortcuts = "dev.superdock.focus.shortcuts"
+    static let contacts = "dev.superdock.focus.contacts"
+    static let headlines = "dev.superdock.info.headlines"
+    static let rates = "dev.superdock.info.rates"
+    static let airQuality = "dev.superdock.info.airQuality"
+    static let quote = "dev.superdock.info.quote"
+    static let markets = "dev.superdock.info.markets"
+    static let photos = "dev.superdock.info.photos"
+    static let steps = "dev.superdock.health.steps"
+    static let sleep = "dev.superdock.health.sleep"
+    static let heartRate = "dev.superdock.health.heartRate"
+    static let activity = "dev.superdock.health.activity"
+    static let weight = "dev.superdock.health.weight"
+    static let devices = "dev.superdock.devices.batteries"
+    /// Reloaded together when an iPhone export or a manual entry arrives.
+    static let health = [steps, sleep, heartRate, activity, weight]
 }
 
 // ponytail: read-only sandbox exceptions instead of an App Group, because ad-hoc builds have no Team ID; move to a

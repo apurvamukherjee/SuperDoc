@@ -19,8 +19,8 @@ final class WeatherService {
         case celsius, fahrenheit
     }
 
-    struct Report: Equatable {
-        struct Day: Equatable {
+    struct Report: Codable, Equatable {
+        struct Day: Codable, Equatable {
             var date: Date
             var weatherCode: Int
             var high: Double
@@ -28,7 +28,7 @@ final class WeatherService {
             var sunrise: Date?
             var sunset: Date?
         }
-        struct Hour: Equatable {
+        struct Hour: Codable, Equatable {
             var date: Date
             var temperature: Double?
             var weatherCode: Int?
@@ -61,7 +61,7 @@ final class WeatherService {
     private(set) var reports: [String: Report] = [:]
     private(set) var failed: Set<String> = []
 
-    static func key(_ place: Place, _ unit: Unit) -> String {
+    nonisolated static func key(_ place: Place, _ unit: Unit) -> String {
         "\(place.latitude),\(place.longitude),\(unit.rawValue)"
     }
 
@@ -94,6 +94,23 @@ final class WeatherService {
     }
 
     private func fetch(_ place: Place, unit: Unit, key: String) async {
+        do {
+            reports[key] = try await Self.fetchReport(place, unit: unit)
+            failed.remove(key)
+        } catch {
+            log.error("Weather fetch failed: \(error)")
+            failed.insert(key)
+        }
+    }
+
+    /// One forecast request. Static so the desktop widgets, which have no shared service, fetch the same way.
+    nonisolated static func fetchReport(_ place: Place, unit: Unit) async throws -> Report {
+        guard let url = forecastURL(place, unit: unit) else { throw URLError(.badURL) }
+        let (data, _) = try await URLSession.shared.data(from: url)
+        return try report(from: data, fetchedAt: Date())
+    }
+
+    nonisolated static func forecastURL(_ place: Place, unit: Unit) -> URL? {
         var components = URLComponents(string: "https://api.open-meteo.com/v1/forecast")
         components?.queryItems = [
             .init(name: "latitude", value: String(place.latitude)),
@@ -110,15 +127,7 @@ final class WeatherService {
             .init(name: "temperature_unit", value: unit.rawValue),
             .init(name: "wind_speed_unit", value: unit == .fahrenheit ? "mph" : "kmh")
         ]
-        guard let url = components?.url else { return }
-        do {
-            let (data, _) = try await URLSession.shared.data(from: url)
-            reports[key] = try Self.report(from: data, fetchedAt: Date())
-            failed.remove(key)
-        } catch {
-            log.error("Weather fetch failed: \(error)")
-            failed.insert(key)
-        }
+        return components?.url
     }
 
     /// Parses an Open-Meteo forecast response. Times come back in the place's local time with a separate UTC offset.

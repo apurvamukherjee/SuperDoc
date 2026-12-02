@@ -149,11 +149,18 @@ struct NoteTile: View {
     @Binding var text: String
     /// "Edited 4m ago", shown at L.
     var edited: String?
+    /// Desktop widgets show the note; typing happens in SuperDock's editor window.
+    var isEditable = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3 * tile.scale) {
             Text("Note").tileStyle(.label, color: tile.surface.isDark ? Palette.note : tile.surface.warning)
-            TileTextField(text: $text, placeholder: "Note…")
+            if isEditable {
+                TileTextField(text: $text, placeholder: "Note…")
+            } else {
+                Text(text.isEmpty ? String(localized: "Note…") : text)
+                    .tileStyle(.body, color: text.isEmpty ? tile.surface.tertiary : nil)
+            }
             Spacer(minLength: 0)
         }
         .overlay(alignment: .bottomTrailing) {

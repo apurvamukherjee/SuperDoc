@@ -266,42 +266,72 @@ private struct OnSky: ViewModifier {
     }
 }
 
-/// Shared by every weather widget: fetches for the configured city and maps no-city, loading and error onto the
-/// shared tile states. A failed refresh keeps the last report on screen, dimmed, with its age.
+/// What a weather tile has to show.
+enum WeatherLoad {
+    case noCity
+    case loading
+    case offline
+    /// `staleSince` is the time of the last good fetch when the latest one failed.
+    case ready(WeatherService.Report, WeatherService.Place, staleSince: String?)
+}
+
+/// Maps a `WeatherLoad` onto the shared tile states; `content` draws a report. The bar and the desktop share it.
+struct WeatherStateView<Content: View>: View {
+    let load: WeatherLoad
+    var noCityDetail = String(localized: "Widget Settings…")
+    @ViewBuilder let content: (WeatherService.Report, WeatherService.Place) -> Content
+
+    var body: some View {
+        switch load {
+        case .noCity:
+            WeatherNoCityView(detail: noCityDetail)
+        case .loading:
+            TileStateView(state: .loading)
+        case .offline:
+            TileStateView(state: .offline(detail: String(localized: "Can't reach Open-Meteo")))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Weather unavailable")
+        case let .ready(report, place, staleSince):
+            content(report, place).tileStale(staleSince)
+        }
+    }
+}
+
+/// Shared by every weather tile on the bar: fetches for the configured city through `WeatherService`. A failed refresh
+/// keeps the last report on screen, dimmed, with its age.
 struct WeatherReportView<Content: View>: View {
     let settings: WeatherWidget.Settings
     @ViewBuilder let content: (WeatherService.Report, WeatherService.Place, Date) -> Content
     private let service = WeatherService.shared
 
     var body: some View {
-        if let place = settings.place {
-            let key = WeatherService.key(place, settings.unit)
-            Group {
-                if let report = service.reports[key] {
-                    // Day/night and the sun's position move between fetches; a minute tick is plenty.
-                    TimelineView(.everyMinute) { timeline in
-                        content(report, place, timeline.date)
-                    }
-                    .tileStale(service.failed.contains(key) ? report.fetchedAt.formatted(date: .omitted, time: .shortened) : nil)
-                } else if service.failed.contains(key) {
-                    TileStateView(state: .offline(detail: String(localized: "Can't reach Open-Meteo")))
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Weather unavailable")
-                } else {
-                    TileStateView(state: .loading)
-                }
-            }
-            .task(id: key) { await service.keepFresh(place, unit: settings.unit) }
-        } else {
-            WeatherNoCityView()
+        WeatherStateView(load: load) { report, place in
+            // Day/night and the sun's position move between fetches; a minute tick is plenty.
+            TimelineView(.everyMinute) { timeline in content(report, place, timeline.date) }
         }
+        .task(id: settings.place.map { WeatherService.key($0, settings.unit) }) {
+            guard let place = settings.place else { return }
+            await service.keepFresh(place, unit: settings.unit)
+        }
+    }
+
+    private var load: WeatherLoad {
+        guard let place = settings.place else { return .noCity }
+        let key = WeatherService.key(place, settings.unit)
+        let failed = service.failed.contains(key)
+        if let report = service.reports[key] {
+            return .ready(report, place, staleSince: failed ? report.fetchedAt.formatted(date: .omitted, time: .shortened) : nil)
+        }
+        return failed ? .offline : .loading
     }
 }
 
 struct WeatherNoCityView: View {
+    var detail = String(localized: "Widget Settings…")
+
     var body: some View {
         TileStateView(state: .needsSetup(verb: String(localized: "Set city"), title: String(localized: "Choose a city"),
-                                         detail: String(localized: "Widget Settings…")))
+                                         detail: detail))
             .help("Right-click → Widget Settings… to choose a city")
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Weather: no city set")

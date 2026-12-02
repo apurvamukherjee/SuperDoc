@@ -9,7 +9,7 @@ struct QuickActionsView: View {
         var symbol: String
         var label: String
         var isOn = false
-        var action: () -> Void = {}
+        var action: TileAction = .run {}
     }
 
     @Environment(\.tile) private var tile
@@ -79,7 +79,7 @@ struct VolumeView: View {
                 TileSlider(value: value, symbol: symbol, label: "Volume")
             } else {
                 HStack(spacing: 10 * tile.scale) {
-                    TileIconButton(symbol: symbol, label: muteLabel, diameter: 30, action: toggleMute)
+                    TileIconButton(symbol: symbol, label: muteLabel, diameter: 30, action: .run(toggleMute))
                     TileSlider(value: value, label: "Volume")
                     SliderValue(level: level)
                 }
@@ -122,12 +122,12 @@ struct BrightnessView: View {
 struct WiFiView: View {
     @Environment(\.tile) private var tile
     var isOn: Bool?
-    var toggle: () -> Void = {}
+    var toggle: TileAction = .run {}
 
     var body: some View {
         let side = min(tile.contentSize.height, tile.contentSize.width) * 0.82
         let isLit = isOn == true
-        Button(action: toggle) {
+        TileActionButton(action: toggle) {
             Image(systemName: isLit ? "wifi" : "wifi.slash")
                 .font(.system(size: side * 0.36, weight: .semibold))
                 .foregroundStyle(isLit ? .white : tile.surface.secondary)

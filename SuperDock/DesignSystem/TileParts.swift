@@ -200,11 +200,11 @@ struct TileIconButton: View {
     var label: String
     var style = Style.disc
     var diameter: CGFloat = 26
-    var action: () -> Void = {}
+    var action: TileAction = .run {}
 
     var body: some View {
         let side = diameter * tile.scale
-        Button(action: action) {
+        TileActionButton(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: side * (style == .glyph ? 0.5 : 0.36), weight: .bold))
                 .foregroundStyle(style == .primary ? tile.surface.controlOnInk : style == .scrim ? .white : tile.surface.primary)

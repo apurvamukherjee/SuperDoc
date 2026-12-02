@@ -1,56 +1,22 @@
 import SwiftUI
-import UserNotifications
-import os
 
-private let log = Logger(subsystem: "dev.superdock.SuperDock", category: "productivity")
-
-/// Countdown state kept in UserDefaults (not the view), so timers keep running while the bar hides with the Dock,
-/// and a system notification scheduled at start fires even if the tile isn't on screen.
-private enum Countdown {
-    static func endKey(_ id: String) -> String { "\(id).end" }
-
-    static func start(_ id: String, minutes: Double, title: String) {
-        let end = Date().addingTimeInterval(minutes * 60)
-        UserDefaults.standard.set(end.timeIntervalSince1970, forKey: endKey(id))
-        // First timer start is when Notifications permission is asked for (SUPERDOCK.md §8).
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, error in
-            if let error { log.error("Notification permission failed: \(error)") }
-            guard granted else { return }
-            let content = UNMutableNotificationContent()
-            content.title = title
-            content.sound = .default
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: minutes * 60, repeats: false)
-            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
-        }
-    }
-
-    static func stop(_ id: String) {
-        UserDefaults.standard.removeObject(forKey: endKey(id))
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
-    }
-}
-
-/// Reads the persisted end time and ticks once a second only until it is reached; idle and done tiles don't tick.
+/// Reads the shared end time and ticks once a second only until it is reached; idle and done tiles don't tick. The
+/// "done" alert comes from `CountdownAlerts`, which follows the shared file, so a desktop widget's start alerts too.
 private struct CountdownTile: View {
     let id: String
     let label: String
     let minutes: Double
-    let doneTitle: String
     let tint: Color
-    @AppStorage private var end: Double
 
-    init(id: String, label: String, minutes: Double, doneTitle: String, tint: Color) {
-        (self.id, self.label, self.minutes, self.doneTitle, self.tint) = (id, label, minutes, doneTitle, tint)
-        _end = AppStorage(wrappedValue: 0, Countdown.endKey(id))
-    }
+    private var end: Date? { SharedStore.shared.trackers.countdownEnds[id] }
 
     var body: some View {
         Button {
             // A finished countdown stays on its check until tapped, so a tap there only clears it.
-            if end > 0 { Countdown.stop(id) } else { Countdown.start(id, minutes: minutes, title: doneTitle) }
+            SharedStore.shared.updateTrackers { $0.toggleCountdown(id, minutes: minutes, at: .now) }
         } label: {
-            if end > Date().timeIntervalSince1970 {
-                TimelineView(.explicit(Self.ticks(until: end))) { face(at: $0.date) }
+            if let end, end > .now {
+                TimelineView(.explicit(Self.ticks(until: end.timeIntervalSince1970))) { face(at: $0.date) }
             } else {
                 face(at: .now)
             }
@@ -59,9 +25,7 @@ private struct CountdownTile: View {
     }
 
     private func face(at date: Date) -> CountdownFace {
-        let remaining = end - date.timeIntervalSince1970
-        let phase: CountdownPhase = end == 0 ? .idle : remaining > 0 ? .running(remaining: remaining) : .done
-        return CountdownFace(label: label, total: minutes * 60, phase: phase, tint: tint)
+        CountdownFace(label: label, total: minutes * 60, phase: CountdownPhase(end: end, at: date), tint: tint)
     }
 
     /// Whole-second marks counting down to `end`, landing exactly on it so the done state appears on time.
@@ -81,8 +45,7 @@ struct PomodoroWidget: SuperWidget {
     static var defaultSettings: Settings { Settings() }
 
     static func view(size: TileSize, settings: Settings) -> some View {
-        CountdownTile(id: id, label: String(localized: "Focus"), minutes: settings.minutes,
-                      doneTitle: String(localized: "Focus session done. Take a break."), tint: Palette.coral)
+        CountdownTile(id: id, label: String(localized: "Focus"), minutes: settings.minutes, tint: Palette.coral)
     }
 
     static func settingsView(_ settings: Binding<Settings>) -> AnyView? {
@@ -100,8 +63,7 @@ struct TimerWidget: SuperWidget {
     static var defaultSettings: Settings { Settings() }
 
     static func view(size: TileSize, settings: Settings) -> some View {
-        CountdownTile(id: id, label: String(localized: "Timer"), minutes: settings.minutes,
-                      doneTitle: String(localized: "Timer finished"), tint: Palette.progress)
+        CountdownTile(id: id, label: String(localized: "Timer"), minutes: settings.minutes, tint: Palette.progress)
     }
 
     static func settingsView(_ settings: Binding<Settings>) -> AnyView? {
@@ -123,14 +85,11 @@ struct StopwatchWidget: SuperWidget {
 }
 
 private struct StopwatchTile: View {
-    @AppStorage("productivity.stopwatch.start") private var start = 0.0         // 0 = not running
-    @AppStorage("productivity.stopwatch.banked") private var banked = 0.0       // seconds from earlier runs
-    @AppStorage("productivity.stopwatch.lapMark") private var lapMark = 0.0     // elapsed when the current lap began
-    @AppStorage("productivity.stopwatch.lastLap") private var lastLap = 0.0
-    @AppStorage("productivity.stopwatch.laps") private var laps = 0
+    private var store: SharedStore { .shared }
+    private var watch: TrackerState.Stopwatch { store.trackers.stopwatch }
 
     var body: some View {
-        if start > 0 {
+        if watch.start != nil {
             // Tenths tick only while running; a paused stopwatch is static.
             TimelineView(.periodic(from: .now, by: 0.1)) { face(at: $0.date) }
         } else {
@@ -138,36 +97,13 @@ private struct StopwatchTile: View {
         }
     }
 
-    private func elapsed(at date: Date) -> TimeInterval {
-        banked + (start > 0 ? date.timeIntervalSince1970 - start : 0)
-    }
-
     private func face(at date: Date) -> StopwatchFace {
-        let lap = StopwatchText.format(lastLap)
-        return StopwatchFace(elapsed: elapsed(at: date), isRunning: start > 0,
-                             lastLap: laps > 0 ? String(localized: "Lap \(laps) · \(lap.main)\(lap.fraction)") : nil,
-                             onToggle: toggle, onLap: takeLap, onReset: reset)
-    }
-
-    private func toggle() {
-        let now = Date().timeIntervalSince1970
-        if start > 0 {
-            banked += now - start
-            start = 0
-        } else {
-            start = now
-        }
-    }
-
-    private func takeLap() {
-        let now = elapsed(at: .now)
-        lastLap = now - lapMark
-        lapMark = now
-        laps += 1
-    }
-
-    private func reset() {
-        (start, banked, lapMark, lastLap, laps) = (0, 0, 0, 0, 0)
+        let lap = StopwatchText.format(watch.lastLap)
+        return StopwatchFace(elapsed: watch.elapsed(at: date), isRunning: watch.start != nil,
+                             lastLap: watch.laps > 0 ? String(localized: "Lap \(watch.laps) · \(lap.main)\(lap.fraction)") : nil,
+                             onToggle: .run { store.updateTrackers { $0.stopwatch.toggle(at: .now) } },
+                             onLap: .run { store.updateTrackers { $0.stopwatch.takeLap(at: .now) } },
+                             onReset: .run { store.updateTrackers { $0.stopwatch = TrackerState.Stopwatch() } })
     }
 }
 
@@ -191,17 +127,14 @@ struct WaterWidget: SuperWidget {
 
 private struct WaterTile: View {
     let goal: Int
-    @AppStorage("productivity.water.day") private var day = ""
-    @AppStorage("productivity.water.count") private var count = 0
+    private var store: SharedStore { .shared }
 
     var body: some View {
-        let today = Date().formatted(.iso8601.year().month().day())
-        let glasses = day == today ? count : 0   // a new day starts at zero
+        let today = TrackerState.dayKey(for: .now)
         Button {
-            count = glasses + 1
-            day = today
+            store.updateTrackers { $0.water.add(on: today) }
         } label: {
-            WaterFace(glasses: glasses, goal: goal)
+            WaterFace(glasses: store.trackers.water.glasses(on: today), goal: goal)
         }
         .buttonStyle(.plain)
     }
@@ -222,14 +155,13 @@ struct NoteWidget: SuperWidget {
 
 private struct QuickNoteTile: View {
     @Environment(\.tile) private var tile
-    @AppStorage("productivity.note.text") private var text = ""
-    @AppStorage("productivity.note.edited") private var edited = 0.0
+    private var store: SharedStore { .shared }
 
     var body: some View {
         Group {
             // Only L shows the edit age, so only L wakes once a minute to refresh it.
-            if tile.size == .large, edited > 0 {
-                TimelineView(.everyMinute) { note(age: ShortAge.text(since: Date(timeIntervalSince1970: edited), now: $0.date)) }
+            if tile.size == .large, let edited = store.note.edited {
+                TimelineView(.everyMinute) { note(age: ShortAge.text(since: edited, now: $0.date)) }
             } else {
                 note(age: nil)
             }
@@ -238,7 +170,9 @@ private struct QuickNoteTile: View {
     }
 
     private func note(age: String?) -> NoteTile {
-        NoteTile(text: Binding(get: { text }, set: { text = $0; edited = Date().timeIntervalSince1970 }), edited: age)
+        NoteTile(text: Binding(get: { store.note.text },
+                               set: { text in store.updateNote { $0 = NoteState(text: text, edited: .now) } }),
+                 edited: age)
     }
 }
 
@@ -255,31 +189,16 @@ struct TodoWidget: SuperWidget {
     }
 }
 
-/// Same storage shape as before the redesign (`[{id, title}]` under `productivity.todo.items`), so saved lists load.
-private struct StoredTodo: Codable, Identifiable, Equatable {
-    var id = UUID()
-    var title: String
-}
-
 private struct TodoWidgetTile: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("productivity.todo.items") private var stored = Data()
     /// Ticked items stay a moment, showing the tick, before they leave the list. Tapping again in that moment undoes.
     @State private var checked: Set<UUID> = []
-
-    private var items: [StoredTodo] {
-        guard !stored.isEmpty else { return [] }   // first use
-        do {
-            return try JSONDecoder().decode([StoredTodo].self, from: stored)
-        } catch {
-            log.error("To-do list unreadable: \(error)")
-            return []
-        }
-    }
+    private var store: SharedStore { .shared }
 
     var body: some View {
-        TodoListTile(items: items.map { TodoItem(id: $0.id, title: $0.title, isDone: checked.contains($0.id)) },
-                     onToggle: toggle, onAdd: { save(items + [StoredTodo(title: $0)]) })
+        TodoListTile(items: store.todos.items.map { TodoItem(id: $0.id, title: $0.title, isDone: checked.contains($0.id)) },
+                     action: { id in .run { toggle(id) } },
+                     onAdd: { title in store.updateTodos { $0.items.append(TodoState.Todo(title: title)) } })
     }
 
     private func toggle(_ id: UUID) {
@@ -295,17 +214,9 @@ private struct TodoWidgetTile: View {
             }
             guard checked.contains(id) else { return }
             withAnimation(reduceMotion ? Motion.reduced : Motion.settle) {
-                save(items.filter { $0.id != id })
+                store.updateTodos { state in state.items.removeAll { $0.id == id } }
                 checked.remove(id)
             }
-        }
-    }
-
-    private func save(_ items: [StoredTodo]) {
-        do {
-            stored = try JSONEncoder().encode(items)
-        } catch {
-            log.error("Couldn't save to-dos: \(error)")
         }
     }
 }

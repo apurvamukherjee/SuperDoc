@@ -35,7 +35,7 @@ struct WorldClockWidget: SuperWidget {
 }
 
 struct ProgressWidget: SuperWidget {
-    enum Period: String, Codable, CaseIterable {
+    enum Period: String, Codable, CaseIterable, Sendable {
         case day, week, month, year
         var component: Calendar.Component {
             switch self {

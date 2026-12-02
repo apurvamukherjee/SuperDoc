@@ -8,6 +8,18 @@ enum CountdownPhase: Equatable {
     case done
 }
 
+extension CountdownPhase {
+    /// Where a countdown that ends at `end` (nil: not started) is at `date`.
+    init(end: Date?, at date: Date) {
+        guard let end else {
+            self = .idle
+            return
+        }
+        let remaining = end.timeIntervalSince(date)
+        self = remaining > 0 ? .running(remaining: remaining) : .done
+    }
+}
+
 /// 2 · Ring, compact: Pomodoro and Timer. A warm countdown ring that turns into a green check with confetti at zero.
 struct CountdownFace: View {
     @Environment(\.tile) private var tile
@@ -16,6 +28,8 @@ struct CountdownFace: View {
     var total: TimeInterval
     var phase: CountdownPhase
     var tint: Color
+    /// Desktop widgets redraw once a minute, so they pass the end and the system counts the seconds down.
+    var liveEnd: Date?
 
     var body: some View {
         ZStack {
@@ -28,7 +42,13 @@ struct CountdownFace: View {
                 }
             case let .running(remaining):
                 ring(remaining / max(total, 1), color: tint)
-                Text(Self.clock(remaining)).tileStyle(.value)
+                if let liveEnd {
+                    Text(timerInterval: min(Date.now, liveEnd)...liveEnd, countsDown: true)
+                        .tileStyle(.value)
+                        .multilineTextAlignment(.center)
+                } else {
+                    Text(Self.clock(remaining)).tileStyle(.value)
+                }
             case .done:
                 ring(1, color: Palette.done)
                 Image(systemName: "checkmark")
@@ -97,12 +117,12 @@ struct TintedDiscButton<Label: View>: View {
     var tint: Color?
     var diameter: CGFloat
     var accessibilityLabel: String
-    var action: () -> Void
+    var action: TileAction
     @ViewBuilder var label: Label
 
     var body: some View {
         let side = diameter * tile.scale
-        Button(action: action) {
+        TileActionButton(action: action) {
             label
                 .foregroundStyle(tint ?? tile.surface.primary)
                 .frame(width: side, height: side)
@@ -121,9 +141,12 @@ struct StopwatchFace: View {
     var isRunning: Bool
     /// "Lap 2 · 0:41.3" once a lap is taken.
     var lastLap: String?
-    var onToggle: () -> Void = {}
-    var onLap: () -> Void = {}
-    var onReset: () -> Void = {}
+    var onToggle: TileAction = .run {}
+    var onLap: TileAction = .run {}
+    var onReset: TileAction = .run {}
+    /// Desktop widgets redraw once a minute, so they pass when this run began (banked time included) and the system
+    /// counts up. Tenths drop off there.
+    var liveStart: Date?
 
     var body: some View {
         Group {
@@ -166,8 +189,12 @@ struct StopwatchFace: View {
     private func time(_ style: TileTextStyle) -> some View {
         let parts = StopwatchText.format(elapsed)
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(parts.main).tileStyle(style)
-            Text(parts.fraction).tileStyle(style, color: tile.surface.tertiary)
+            if isRunning, let liveStart {
+                Text(timerInterval: liveStart...Date.distantFuture, countsDown: false).tileStyle(style)
+            } else {
+                Text(parts.main).tileStyle(style)
+                Text(parts.fraction).tileStyle(style, color: tile.surface.tertiary)
+            }
         }
     }
 
@@ -257,8 +284,10 @@ private struct WaterSurface: Shape {
 struct TodoListTile: View {
     @Environment(\.tile) private var tile
     var items: [TodoItem]
-    var onToggle: (TodoItem.ID) -> Void = { _ in }
+    var action: (TodoItem.ID) -> TileAction = { _ in .run {} }
     var onAdd: (String) -> Void = { _ in }
+    /// Desktop widgets can't take typing; adding happens in SuperDock there.
+    var allowsAdding = true
     @State private var draft = ""
 
     private var columns: Int { tile.size == .large && !tile.isPortrait ? 2 : 1 }
@@ -268,7 +297,7 @@ struct TodoListTile: View {
     }
 
     /// M has room for three lines: rows plus the add field, or two rows and the overflow line.
-    private var showsAddField: Bool { tile.size != .medium || tile.isPortrait || items.count <= 2 }
+    private var showsAddField: Bool { allowsAdding && (tile.size != .medium || tile.isPortrait || items.count <= 2) }
 
     var body: some View {
         let capacity = columns * rowsPerColumn
@@ -302,7 +331,7 @@ struct TodoListTile: View {
     private var rowHeight: CGFloat { (tile.size == .medium ? 19 : 21) * tile.scale }
 
     private func row(_ item: TodoItem) -> some View {
-        Button { onToggle(item.id) } label: {
+        TileActionButton(action: action(item.id)) {
             HStack(spacing: 7 * tile.scale) {
                 Image(systemName: item.isDone ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 13 * tile.scale, weight: item.isDone ? .regular : .medium))

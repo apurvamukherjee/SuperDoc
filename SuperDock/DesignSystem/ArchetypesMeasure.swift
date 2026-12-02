@@ -118,7 +118,7 @@ struct RingTile: View {
                     }
                 }
                 ForEach(actions.prefix(tile.size == .wide ? 1 : tile.size == .large ? 2 : 0)) { action in
-                    TileIconButton(symbol: action.symbol, label: action.label, diameter: 32, action: action.run)
+                    TileIconButton(symbol: action.symbol, label: action.label, diameter: 32, action: .run(action.run))
                 }
             }
         }

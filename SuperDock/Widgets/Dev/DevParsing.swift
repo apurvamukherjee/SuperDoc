@@ -2,7 +2,7 @@ import Foundation
 
 /// Pure helpers behind the developer widgets, kept free of SwiftUI so the tests can compile them.
 enum DevParsing {
-    struct ListeningPort: Equatable, Hashable {
+    struct ListeningPort: Codable, Equatable, Hashable {
         var port: Int
         var process: String
     }
@@ -19,7 +19,7 @@ enum DevParsing {
         return Array(Set(ports)).sorted { $0.port < $1.port }
     }
 
-    struct GitStatus: Equatable {
+    struct GitStatus: Codable, Equatable {
         var branch: String
         var changed: Int
         var ahead: Int
@@ -40,7 +40,7 @@ enum DevParsing {
         return GitStatus(branch: branch, changed: lines.count - 1, ahead: count("ahead"), behind: count("behind"))
     }
 
-    struct Commit: Equatable {
+    struct Commit: Codable, Equatable {
         var hash: String
         var date: Date
         var subject: String

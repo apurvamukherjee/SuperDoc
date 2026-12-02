@@ -25,7 +25,7 @@ final class SystemStatsService {
         var minutesToFull: Int?       // nil unless charging and estimated
     }
 
-    enum MemoryPressure { case normal, warning, critical }
+    enum MemoryPressure: String { case normal, warning, critical }
 
     struct Memory: Equatable {
         var used: UInt64
@@ -227,17 +227,22 @@ final class SystemStatsService {
 
     private func sampleDisk() {
         do {
-            let values = try URL(fileURLWithPath: "/").resourceValues(
-                forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey, .volumeTotalCapacityKey,
-                          .volumeLocalizedNameKey]
-            )
-            let available = values.volumeAvailableCapacityForImportantUsage ?? 0
-            disk = Disk(available: available, total: Int64(values.volumeTotalCapacity ?? 0),
-                        purgeable: max(available - Int64(values.volumeAvailableCapacity ?? Int(available)), 0),
-                        name: values.volumeLocalizedName)
+            disk = try Self.currentDisk()
         } catch {
             log.error("Disk capacity unavailable: \(error)")
         }
+    }
+
+    /// The startup volume's capacity. Static so the Disk desktop widget can read it in its own process.
+    nonisolated static func currentDisk() throws -> Disk {
+        let values = try URL(fileURLWithPath: "/").resourceValues(
+            forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey, .volumeTotalCapacityKey,
+                      .volumeLocalizedNameKey]
+        )
+        let available = values.volumeAvailableCapacityForImportantUsage ?? 0
+        return Disk(available: available, total: Int64(values.volumeTotalCapacity ?? 0),
+                    purgeable: max(available - Int64(values.volumeAvailableCapacity ?? Int(available)), 0),
+                    name: values.volumeLocalizedName)
     }
 
     // MARK: Battery (event-driven)
@@ -263,6 +268,11 @@ final class SystemStatsService {
     }
 
     private func readBattery() {
+        battery = Self.currentBattery()
+    }
+
+    /// The internal battery, or nil on a Mac without one. Static so the Battery desktop widget can read it itself.
+    nonisolated static func currentBattery() -> Battery? {
         let info = IOPSCopyPowerSourcesInfo().takeRetainedValue()
         let sources = IOPSCopyPowerSourcesList(info).takeRetainedValue() as [CFTypeRef]
         for source in sources {
@@ -272,16 +282,15 @@ final class SystemStatsService {
                   let max = description[kIOPSMaxCapacityKey] as? Int, max > 0 else { continue }
             let minutes = description[kIOPSTimeToEmptyKey] as? Int   // -1 while estimating
             let toFull = description[kIOPSTimeToFullChargeKey] as? Int
-            battery = Battery(
+            return Battery(
                 level: Double(current) / Double(max),
                 isCharging: description[kIOPSIsChargingKey] as? Bool ?? false,
                 isOnPower: description[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue,
                 minutesRemaining: minutes.flatMap { $0 > 0 ? $0 : nil },
                 minutesToFull: toFull.flatMap { $0 > 0 ? $0 : nil }
             )
-            return
         }
-        battery = nil
+        return nil
     }
 }
 
@@ -290,5 +299,14 @@ extension View {
     func subscribes(to metric: SystemStatsService.Metric) -> some View {
         onAppear { SystemStatsService.shared.subscribe(metric) }
             .onDisappear { SystemStatsService.shared.unsubscribe(metric) }
+    }
+}
+
+extension SystemHistory {
+    /// The latest memory reading, as the bar's Memory tile takes it.
+    var memory: SystemStatsService.Memory? {
+        guard let memoryUsed, let memoryTotal else { return nil }
+        let pressure = memoryPressure.flatMap(SystemStatsService.MemoryPressure.init(rawValue:)) ?? .normal
+        return SystemStatsService.Memory(used: memoryUsed, total: memoryTotal, pressure: pressure)
     }
 }

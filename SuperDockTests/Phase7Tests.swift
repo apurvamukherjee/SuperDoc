@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 /// In-memory stand-in for the system Dock's preferences.
-private final class FakeDockPrefs: DockPrefsStore, @unchecked Sendable {   // tests run it on one thread
+final class FakeDockPrefs: DockPrefsStore, @unchecked Sendable {   // tests run it on one thread
     var values: [String: Any] = [:]
     var restarts = 0
     func value(_ key: String) -> Any? { values[key] }
@@ -49,9 +49,22 @@ struct DockReplacementTests {
     @Test func launchAfterCrashWithModeOffRestores() {
         prefs.values = ["autohide": false]
         replacement.apply()                  // …then SuperDock crashed
-        replacement.reconcile(enabled: false)
+        #expect(!replacement.reconcile(enabled: false))
         #expect(prefs.values["autohide"] as? Bool == false)
         #expect(!replacement.isApplied)
+    }
+
+    @Test func launchAfterCrashWithModeOnRestoresAndTurnsTheModeOff() {
+        prefs.values = ["autohide": false]
+        replacement.apply()                  // …then SuperDock crashed with the mode still on
+        #expect(!replacement.reconcile(enabled: true))
+        #expect(prefs.values["autohide"] as? Bool == false)
+        #expect(!replacement.isApplied)
+    }
+
+    @Test func cleanLaunchWithModeOnHidesTheDock() {
+        #expect(replacement.reconcile(enabled: true))
+        #expect(prefs.values["autohide-delay"] as? Double == 1000)
     }
 
     @Test func pinnedAppsComeFromPersistentApps() {

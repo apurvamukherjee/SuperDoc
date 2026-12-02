@@ -38,6 +38,14 @@ struct DesktopTile<Content: View>: View {
             content
                 .padding(Self.margin)
                 .frame(width: geo.size.width, height: geo.size.height)
+                // On the bar, TileChrome paints a tile's tint (weather sky, world-clock sky, art, note paper). A widget
+                // has no chrome, so it's painted here, over the theme; text drawn for the sky is unreadable without it.
+                .backgroundPreferenceValue(TileAppearanceKey.self) { appearance in
+                    if !appearance.tint.isEmpty {
+                        LinearGradient(colors: appearance.tint, startPoint: .topLeading, endPoint: .bottomTrailing)
+                            .opacity(appearance.tintOpacity)
+                    }
+                }
                 .tileContext(TileContext(unit: geo.size.height, size: size, surface: surface, paddingOverride: Self.margin))
                 // Widgets are still pictures; the kit's loops (working pulse) would freeze mid-fade.
                 .environment(\.tileIsStill, true)
@@ -58,7 +66,7 @@ struct DesktopWidgetPreview<Content: View>: View {
     var body: some View {
         let surface = SurfaceTokens(theme.surface(isDark: isDark))
         DesktopTile(size: size, surface: surface) { content }
-            .frame(width: size == .compact ? Self.side : Self.side * 2 + 24, height: Self.side)
+            .frame(width: size == .compact ? Self.side : Self.side * 2 + 24, height: size == .large ? Self.side * 2 + 24 : Self.side)
             .background { DesktopThemeBackground(theme: theme, surface: surface, image: image) }
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }

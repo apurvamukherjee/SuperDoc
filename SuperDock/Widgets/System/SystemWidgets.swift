@@ -280,7 +280,7 @@ struct UptimeWidget: SuperWidget {
     static let supportedSizes: [TileSize] = [.compact, .medium]
 
     /// Boot time never changes while the app runs, so read it once.
-    private static let bootDate: Date = {
+    static let bootDate: Date = {
         var boot = timeval()
         var size = MemoryLayout<timeval>.size
         sysctlbyname("kern.boottime", &boot, &size, nil, 0)

@@ -35,7 +35,8 @@ enum GalleryRenderer {
             ("files-productivity", GallerySheets.filesProductivity), ("dev-fun-plugins", GallerySheets.devFunPlugins),
             ("bar", GallerySheets.bar), ("limo", GallerySheets.limo), ("settings", GallerySheets.settings),
             ("surfaces", GallerySheets.surfaces), ("onboarding", GallerySheets.onboarding),
-            ("desktop-widgets", GallerySheets.desktopWidgets)
+            ("desktop-widgets", GallerySheets.desktopWidgets), ("desktop-ports", GallerySheets.desktopPorts),
+            ("desktop-new", GallerySheets.desktopNew)
         ]
         for (name, sheet) in owned {
             if let sheet { try write(sheet, name: "sheet-\(name)", to: directory) }

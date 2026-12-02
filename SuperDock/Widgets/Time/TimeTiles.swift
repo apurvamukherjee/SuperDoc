@@ -163,6 +163,8 @@ struct AnalogClockView: View {
     @Environment(\.tile) private var tile
     var date: Date
     var calendar = Calendar.current
+    /// A desktop widget redraws once a minute, so a second hand would sit still there.
+    var showsSeconds = true
 
     var body: some View {
         let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
@@ -194,7 +196,9 @@ struct AnalogClockView: View {
             }
             line(hours / 12, from: 0, to: 0.5, width: 3 * scale, color: surface.primary)
             line(minutes / 60, from: 0, to: 0.76, width: 2.2 * scale, color: surface.primary)
-            line(seconds / 60, from: -0.16, to: 0.82, width: 1.1 * scale, color: Palette.coral)
+            if showsSeconds {
+                line(seconds / 60, from: -0.16, to: 0.82, width: 1.1 * scale, color: Palette.coral)
+            }
             let dot = 2.4 * scale
             canvas.fill(Path(ellipseIn: CGRect(x: center.x - dot, y: center.y - dot, width: dot * 2, height: dot * 2)),
                         with: .color(Palette.coral))
@@ -271,10 +275,10 @@ struct UnixTimeView: View {
 
     private var copyButton: some View {
         TileIconButton(symbol: copied ? "checkmark" : "doc.on.doc", label: String(localized: "Copy"), style: .glyph,
-                       diameter: 18) {
+                       diameter: 18, action: .run {
             onCopy(String(Int(date.timeIntervalSince1970)))
             copied = true
-        }
+        })
         .opacity(0.7)
         .tileAnimation(value: copied)
     }

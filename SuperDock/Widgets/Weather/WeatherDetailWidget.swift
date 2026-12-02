@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Feels Like, Wind, UV and Rain Soon in one widget with a metric picker.
 struct WeatherDetailWidget: SuperWidget {
-    enum Metric: String, Codable, CaseIterable {
+    enum Metric: String, Codable, CaseIterable, Sendable {
         case feelsLike, wind, uv, rain
         var title: LocalizedStringKey {
             switch self {
