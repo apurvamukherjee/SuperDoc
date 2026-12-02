@@ -42,6 +42,10 @@ xcodebuild -project SuperDock.xcodeproj -scheme SuperDock -configuration Release
 rm -rf "$DIST" && mkdir -p "$DIST"
 APP="$DIST/SuperDock.app"
 ditto "$BUILD/Build/Products/Release/SuperDock.app" "$APP"
+# The intermediate copy can't launch (Sparkle refuses its signature), but Xcode registered it with LaunchServices, so
+# superdock:// links could be routed to it.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
+  -u "$BUILD/Build/Products/Release/SuperDock.app"
 
 echo "▸ Signing with identity: $IDENTITY"
 # Inside-out, as Sparkle documents: XPC services, helpers, the framework, then the app. Xcode's own signing

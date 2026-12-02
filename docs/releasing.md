@@ -42,6 +42,8 @@ That will:
 
 Afterwards, commit the updated cask, and copy it into the tap repo.
 
+`release.sh` deletes and recreates `build/dist`. For a local test build, move a DMG you want to keep out of `build/dist` first, and revert `packaging/homebrew/superdock.rb` afterwards (`git checkout packaging/homebrew/superdock.rb`), since the test checksum isn't a published one.
+
 `--publish` refuses to run without a Developer ID and notary profile, because users can't open unsigned downloads without working around Gatekeeper.
 
 ## Checking a release on a clean Mac
