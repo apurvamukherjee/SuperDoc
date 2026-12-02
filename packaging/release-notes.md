@@ -1,6 +1,6 @@
 ## SuperDock {VERSION}
 
-A free, native companion bar for your Mac's Dock: live widgets, your AI usage limits (Claude Code, Codex), a coding-agents board, window switching, clipboard history and more. No accounts, no analytics.
+A free, native companion for your Mac's Dock, or your desktop: live widgets, your AI usage limits (Claude Code, Codex), a coding-agents board, window switching, clipboard history and more. No accounts, no analytics.
 
 **Requires macOS 14 Sonoma or later.** Runs natively on both Apple silicon and Intel Macs.
 
@@ -9,6 +9,16 @@ A free, native companion bar for your Mac's Dock: live widgets, your AI usage li
 1. Download **SuperDock-{VERSION}.dmg** below and open it.
 2. Drag **SuperDock** into **Applications**.
 3. Open SuperDock from Applications. The welcome window walks you through choosing where the bar goes, allowing Accessibility (needed to attach the bar to the Dock), and picking your first widgets.
+
+### What's new in 1.2
+
+- **64 desktop widgets.** Every bar tile now comes as a desktop widget, plus 26 new ones made for the desktop: Up Next (with a Join button for Zoom, Meet and Teams), Agenda, Reminders, Birthdays, Countdown, a Time-Zone Planner, Habits, Mood, Top 3 Today, Focus Stats, Break Reminder, App Time Today, Shortcuts, Favorite Contacts, Headlines, Currency, Air Quality, Quote of the Day, Stocks & Crypto, a Photo Frame, Device Batteries, and Steps, Sleep, Heart Rate, Activity and Weight from your iPhone. Right-click the desktop → **Edit Widgets** → search "SuperDock".
+- **Desktop widgets only.** Don't want the bar? Untick **Show Bar** in the menu bar, or pick **Desktop widgets only** when SuperDock first opens. No Accessibility prompt, almost no CPU.
+- **Many widgets work with SuperDock closed:** clocks, timers, Water, To-Do, Habits, weather, headlines, rates and more. The rest say **Open SuperDock**. [Which is which](https://github.com/apurvamukherjee/SuperDoc/blob/main/docs/desktop-widgets.md).
+- **Health from your iPhone** through a Shortcut you set up once ([guide](https://github.com/apurvamukherjee/SuperDoc/blob/main/docs/iphone-health-shortcut.md)). Nothing leaves your iCloud Drive and your Mac.
+- Calendars, Reminders and Contacts are asked for only when you place a widget that needs them, with an explanation first.
+- Stocks need a free Finnhub key (**Settings → Appearance → Stocks**); crypto works without one.
+- **Fixed:** if SuperDock crashed while replacing the Dock, the Dock could stay hidden. It now comes back at the next launch.
 
 ### What's new in 1.1
 
