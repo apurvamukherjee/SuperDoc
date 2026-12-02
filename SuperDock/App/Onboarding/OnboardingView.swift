@@ -1,10 +1,6 @@
 import AppKit
 import SwiftUI
 
-enum OnboardingStep: Int, CaseIterable {
-    case welcome, placement, accessibility, starter
-}
-
 /// Paper theme: the app icon's cream and ink. Measured off the mockup (a 380 × 600 pt window).
 enum OnboardingTheme {
     static let windowSize = CGSize(width: 380, height: 600)
@@ -84,6 +80,7 @@ struct OnboardingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var step: OnboardingStep
     @State private var position: BarPosition
+    @State private var showsBar: Bool
     @State private var starter: StarterSet
     @State private var trusted: Bool
     /// OnboardingSpinner turns, bumped by the Accessibility poll so the spinner adds no timer of its own.
@@ -92,11 +89,13 @@ struct OnboardingView: View {
     @State private var celebrating = false
 
     /// `still` renders a settled frame (gallery): no entrance, no poll, drawn window chrome.
-    init(step: OnboardingStep = .welcome, position: BarPosition = BarPrefs.position, starter: StarterSet = .developer,
+    init(step: OnboardingStep = .welcome, position: BarPosition = BarPrefs.position, showsBar: Bool = BarVisibility.isVisible(),
+         starter: StarterSet = .developer,
          trusted: Bool = AXIsProcessTrusted(), still: Bool = false, onAccessGranted: (() -> Void)? = nil,
          onFinish: @escaping (StarterSet) -> Void) {
         _step = State(initialValue: step)
         _position = State(initialValue: position)
+        _showsBar = State(initialValue: showsBar)
         _starter = State(initialValue: starter)
         _trusted = State(initialValue: trusted)
         _entered = State(initialValue: still)
@@ -104,6 +103,8 @@ struct OnboardingView: View {
         self.onAccessGranted = onAccessGranted
         self.onFinish = onFinish
     }
+
+    private var sequence: [OnboardingStep] { OnboardingStep.sequence(showsBar: showsBar) }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -131,16 +132,18 @@ struct OnboardingView: View {
     @ViewBuilder private var stepView: some View {
         switch step {
         case .welcome: OnboardingWelcomeStep(entered: entered)
-        case .placement: OnboardingPlacementStep(position: position, select: select)
+        case .placement:
+            OnboardingPlacementStep(position: position, showsBar: showsBar, select: select, selectWidgetsOnly: selectWidgetsOnly)
         case .accessibility:
             OnboardingAccessibilityStep(trusted: trusted, spins: spins, standalone: onAccessGranted != nil)
         case .starter: OnboardingStarterStep(starter: $starter, celebrating: celebrating)
+        case .addWidgets: OnboardingAddWidgetsStep()
         }
     }
 
     private var footer: some View {
         HStack(spacing: 8) {
-            if onAccessGranted == nil { PageDots(current: step.rawValue, count: OnboardingStep.allCases.count) }
+            if onAccessGranted == nil { PageDots(current: sequence.firstIndex(of: step) ?? 0, count: sequence.count) }
             Spacer()
             if step == .placement {
                 Button(String(localized: "Back")) { go(to: .welcome) }
@@ -160,13 +163,14 @@ struct OnboardingView: View {
     private var primaryButton: some View {
         let (title, action): (String, () -> Void) = switch step {
         case .welcome: (String(localized: "Get started"), { go(to: .placement) })
-        case .placement: (String(localized: "Continue"), { go(to: .accessibility) })
+        case .placement: (String(localized: "Continue"), { go(to: showsBar ? .accessibility : .addWidgets) })
         case .accessibility where trusted: (String(localized: "Continue"), afterAccess)
         case .accessibility: (String(localized: "Open System Settings"), openAccessibilitySettings)
         case .starter: (String(localized: "Finish"), finish)
+        case .addWidgets: (String(localized: "Finish"), finish)
         }
         return Button(title, action: action)
-            .buttonStyle(PaperButtonStyle(fill: step == .starter ? Palette.coral : OnboardingTheme.ink))
+            .buttonStyle(PaperButtonStyle(fill: step == .starter || step == .addWidgets ? Palette.coral : OnboardingTheme.ink))
             .keyboardShortcut(.defaultAction)
             .disabled(celebrating)
     }
@@ -183,9 +187,16 @@ struct OnboardingView: View {
     }
 
     private func select(_ choice: BarPosition) {
+        showsBar = true
+        BarVisibility.set(true)
         withAnimation(animation(Motion.settle)) { position = choice }
         // BarController listens for defaults changes, so the real bar moves too once it's on screen.
         UserDefaults.standard.set(choice.rawValue, forKey: BarPrefs.positionKey)
+    }
+
+    private func selectWidgetsOnly() {
+        withAnimation(animation(Motion.settle)) { showsBar = false }
+        BarVisibility.set(false)
     }
 
     private func openAccessibilitySettings() {
@@ -202,7 +213,8 @@ struct OnboardingView: View {
 
     private func finish() {
         withAnimation(animation(Motion.pop)) { celebrating = true }
-        onFinish(starter)
+        // Widgets only gets an empty bar, so switching back to the bar later starts at its "Add widgets" invitation.
+        onFinish(showsBar ? starter : .justMe)
     }
 
     /// The only loop in onboarding: once a second, and only while the Accessibility step is showing.

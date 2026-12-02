@@ -41,8 +41,9 @@ extension StepText where Extra == EmptyView {
     }
 }
 
-private func stepLabel(_ step: OnboardingStep) -> String {
-    String(localized: "Step \(step.rawValue + 1) of \(OnboardingStep.allCases.count)").uppercased()
+private func stepLabel(_ step: OnboardingStep, in sequence: [OnboardingStep] = OnboardingStep.sequence(showsBar: true)) -> String {
+    let number = (sequence.firstIndex(of: step) ?? 0) + 1
+    return String(localized: "Step \(number) of \(sequence.count)").uppercased()
 }
 
 // MARK: 1 · Welcome
@@ -93,7 +94,9 @@ struct OnboardingWelcomeStep: View {
 
 struct OnboardingPlacementStep: View {
     let position: BarPosition
+    let showsBar: Bool
     let select: (BarPosition) -> Void
+    let selectWidgetsOnly: () -> Void
 
     private static let options: [(BarPosition, String)] = [
         (.leading, String(localized: "Left")), (.trailing, String(localized: "Right")), (.outside, String(localized: "Above"))
@@ -103,23 +106,97 @@ struct OnboardingPlacementStep: View {
         VStack(spacing: 0) {
             ZStack(alignment: .topTrailing) {
                 OnboardingHeroPanel()
-                OnboardingPlacementPreview(position: position)
-                OnboardingLivePreviewChip()
+                if showsBar {
+                    OnboardingPlacementPreview(position: position)
+                    OnboardingLivePreviewChip()
+                } else {
+                    OnboardingWidgetsPreview().frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
             .frame(height: OnboardingTheme.heroHeight)
-            StepText(label: stepLabel(.placement), heading: String(localized: "Where should I sit?"),
-                     copy: String(localized: "Next to your Dock. You can change this any time in Settings.")) {
+            StepText(label: stepLabel(.placement, in: OnboardingStep.sequence(showsBar: showsBar)),
+                     heading: String(localized: "Where should I sit?"),
+                     copy: String(localized: """
+                        Next to your Dock, or only as widgets on your desktop. You can change this any time in Settings.
+                        """)) {
                 HStack(spacing: 8) {
                     ForEach(Self.options, id: \.0) { option, title in
+                        let selected = showsBar && option == position
                         Button { select(option) } label: {
-                            PlacementCard(option: option, title: title, selected: option == position)
+                            PlacementCard(option: option, title: title, selected: selected)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityAddTraits(option == position ? .isSelected : [])
+                        .accessibilityAddTraits(selected ? .isSelected : [])
                     }
+                    Button(action: selectWidgetsOnly) { WidgetsOnlyCard(selected: !showsBar) }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(showsBar ? [] : .isSelected)
                 }
                 .padding(.top, 14)
             }
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+private struct WidgetsOnlyCard: View {
+    let selected: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Grid(horizontalSpacing: 2.5, verticalSpacing: 2.5) {
+                GridRow { square(Palette.coral); square(OnboardingTheme.pill) }
+                GridRow { square(OnboardingTheme.pill); square(Palette.coral) }
+            }
+            .frame(height: 20)
+            .padding(.top, 19)
+            Text("Widgets")
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(OnboardingTheme.ink)
+                .frame(height: 16)
+                .padding(.top, 5)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 66.5, alignment: .top)
+        .onboardingCard(radius: 14, selected: selected)
+        .contentShape(Rectangle())
+    }
+
+    private func square(_ color: Color) -> some View {
+        RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(color).frame(width: 9, height: 8.75)
+    }
+}
+
+/// Four desktop widgets in the hero panel: what widgets-only mode gives you.
+struct OnboardingWidgetsPreview: View {
+    var body: some View {
+        Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+            GridRow { tile(Palette.coral); tile(Color(rgb: 0x3263BA)) }
+            GridRow { tile(Color(rgb: 0x2E8583)); tile(Color(rgb: 0x8A4C82)) }
+        }
+    }
+
+    private func tile(_ color: Color) -> some View {
+        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(color.gradient).frame(width: 64, height: 64)
+    }
+}
+
+// MARK: 3b · Add widgets (widgets only)
+
+struct OnboardingAddWidgetsStep: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                OnboardingHeroPanel()
+                OnboardingWidgetsPreview()
+            }
+            .frame(height: OnboardingTheme.heroHeight)
+            StepText(label: stepLabel(.addWidgets, in: OnboardingStep.sequence(showsBar: false)),
+                     heading: String(localized: "Put me on your desktop"),
+                     copy: String(localized: """
+                        Right-click your desktop, choose Edit Widgets and search for SuperDock. Add as many as you like; \
+                        I'll keep them up to date from the menu bar.
+                        """))
             Spacer(minLength: 0)
         }
     }

@@ -164,6 +164,7 @@ final class BarController {
     private var tileColumns: Int { store.tiles.isEmpty ? TileSize.medium.columns : store.totalColumns }
 
     private func layout() {
+        guard BarVisibility.isVisible() else { return hideBar() }
         if DockReplacement.isEnabled { return layoutAsDock() }
         if bar.showsAppStrip { bar.showsAppStrip = false }
         guard let dock = tracker.dock else {
@@ -195,6 +196,13 @@ final class BarController {
         panel.alphaValue = 1
         panel.setFrame(frame, display: true)
         if !panel.isVisible { panel.orderFrontRegardless() }
+        updateActivity()
+    }
+
+    /// Widgets-only mode. `bar.isActive` going false unmounts every tile and so stops the services behind them. It's
+    /// set even when the panel was never shown: `isActive` starts true, and a widgets-only launch never shows it.
+    private func hideBar() {
+        if panel.isVisible { panel.orderOut(nil) }
         updateActivity()
     }
 

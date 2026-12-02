@@ -23,16 +23,17 @@ final class AppStrip {
     @ObservationIgnored var onChange: (() -> Void)?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
+    /// Until the user pins or unpins something, this is whatever is pinned in the system Dock. Not seeded in init:
+    /// writing defaults there posts didChangeNotification synchronously, the bar lays out, and re-enters `shared`.
     private var pinned: [URL] {
-        get { (UserDefaults.standard.stringArray(forKey: Self.pinnedKey) ?? []).map(URL.init(fileURLWithPath:)) }
+        get {
+            UserDefaults.standard.stringArray(forKey: Self.pinnedKey)?.map(URL.init(fileURLWithPath:))
+                ?? DockReplacement.standard.nativePinnedApps()
+        }
         set { UserDefaults.standard.set(newValue.map(\.path), forKey: Self.pinnedKey) }
     }
 
     private init() {
-        // First use starts from whatever is pinned in the system Dock.
-        if UserDefaults.standard.stringArray(forKey: Self.pinnedKey) == nil {
-            pinned = DockReplacement.standard.nativePinnedApps()
-        }
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in

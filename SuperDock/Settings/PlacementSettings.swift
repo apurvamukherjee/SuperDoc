@@ -5,40 +5,55 @@ struct PlacementSettings: View {
     @AppStorage(BarPrefs.positionKey) private var position = BarPrefs.defaultPosition
     @AppStorage(BarPrefs.gapKey) private var gap = BarPrefs.defaultGap
     @AppStorage(DockReplacement.enabledKey) private var replaceDock = false
+    @AppStorage(BarVisibility.key) private var showsBar = true
 
     var body: some View {
         SettingsPane(title: "Placement", subtitle: "The bar follows the Dock: it grows, shrinks and hides with it.") {
             Form {
                 Section {
-                    PlacementDiagram(position: position, gap: gap, replacesDock: replaceDock)
-                        .listRowInsets(EdgeInsets())
-                }
-                Section {
-                    Picker("Position", selection: $position) {
-                        Text("Left of the Dock (above it when the Dock is on a side)").tag(BarPosition.leading)
-                        Text("Right of the Dock (below it when the Dock is on a side)").tag(BarPosition.trailing)
-                        Text("Above the Dock (beside it when the Dock is on a side)").tag(BarPosition.outside)
+                    Picker("Show SuperDock as", selection: Binding(get: { showsBar }, set: { BarVisibility.set($0) })) {
+                        Text("Bar beside the Dock").tag(true)
+                        Text("Desktop widgets only").tag(false)
                     }
                     .pickerStyle(.radioGroup)
-                    .disabled(replaceDock)
-                    LabeledContent("Gap") {
-                        HStack {
-                            Slider(value: $gap, in: 0...32, step: 1)
-                            Text("\(Int(gap)) pt").monospacedDigit().frame(width: 40, alignment: .trailing)
-                        }
+                    if !showsBar {
+                        Text("Add widgets: right-click the desktop, choose Edit Widgets, and search for SuperDock.")
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Section {
-                    Toggle("Replace the system Dock", isOn: Binding(get: { replaceDock }, set: { isOn in
-                        replaceDock = isOn
-                        if isOn { DockReplacement.standard.apply() } else { DockReplacement.standard.restore() }
-                    }))
-                    Text("""
-                        Hides the macOS Dock and shows your apps in SuperDock's bar instead. Your Dock settings are saved \
-                        first and put back when you turn this off or quit SuperDock.
-                        """)
-                        .font(.caption).foregroundStyle(.secondary)
+                Group {
+                    Section {
+                        PlacementDiagram(position: position, gap: gap, replacesDock: replaceDock)
+                            .listRowInsets(EdgeInsets())
+                    }
+                    Section {
+                        Picker("Position", selection: $position) {
+                            Text("Left of the Dock (above it when the Dock is on a side)").tag(BarPosition.leading)
+                            Text("Right of the Dock (below it when the Dock is on a side)").tag(BarPosition.trailing)
+                            Text("Above the Dock (beside it when the Dock is on a side)").tag(BarPosition.outside)
+                        }
+                        .pickerStyle(.radioGroup)
+                        .disabled(replaceDock)
+                        LabeledContent("Gap") {
+                            HStack {
+                                Slider(value: $gap, in: 0...32, step: 1)
+                                Text("\(Int(gap)) pt").monospacedDigit().frame(width: 40, alignment: .trailing)
+                            }
+                        }
+                    }
+                    Section {
+                        Toggle("Replace the system Dock", isOn: Binding(get: { replaceDock }, set: { isOn in
+                            replaceDock = isOn
+                            if isOn { DockReplacement.standard.apply() } else { DockReplacement.standard.restore() }
+                        }))
+                        Text("""
+                            Hides the macOS Dock and shows your apps in SuperDock's bar instead. Your Dock settings are \
+                            saved first and put back when you turn this off or quit SuperDock.
+                            """)
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
+                .disabled(!showsBar)
             }
             .formStyle(.grouped)
         }

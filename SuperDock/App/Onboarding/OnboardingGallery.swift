@@ -11,6 +11,7 @@ private struct OnboardingSheet: View {
     private struct Frame {
         let step: OnboardingStep
         var position = BarPosition.trailing
+        var showsBar = true
         var starter = StarterSet.developer
         var trusted = false
         let caption: String
@@ -30,6 +31,11 @@ private struct OnboardingSheet: View {
         Frame(step: .starter, starter: .justMe, caption: "Starter · Just me")
     ]
 
+    private static let widgetsOnly = [
+        Frame(step: .placement, showsBar: false, caption: "Placement · Widgets. Three dots; the hero shows four desktop tiles."),
+        Frame(step: .addWidgets, showsBar: false, caption: "Add widgets (widgets only, step 3 of 3). Finish skips Accessibility.")
+    ]
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: "FIRST RUN · 4 STEPS · ABOUT 40 SECONDS")
@@ -39,6 +45,7 @@ private struct OnboardingSheet: View {
                 .padding(.top, 6)
             row(Self.steps).padding(.top, 22)
             row(Self.states).padding(.top, 40)
+            row(Self.widgetsOnly).padding(.top, 40)
         }
         .padding(.horizontal, 64).padding(.top, 54).padding(.bottom, 64)
         .frame(width: 1728, alignment: .leading)
@@ -50,7 +57,7 @@ private struct OnboardingSheet: View {
             ForEach(frames.indices, id: \.self) { index in
                 let frame = frames[index]
                 VStack(alignment: .leading, spacing: 18) {
-                    OnboardingView(step: frame.step, position: frame.position, starter: frame.starter,
+                    OnboardingView(step: frame.step, position: frame.position, showsBar: frame.showsBar, starter: frame.starter,
                                    trusted: frame.trusted, still: true) { _ in }
                         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                         // Flatten first, or every card inside the window gets its own shadow.

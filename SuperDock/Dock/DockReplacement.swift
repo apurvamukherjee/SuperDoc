@@ -82,10 +82,16 @@ struct DockReplacement: Sendable {
         }
     }
 
-    /// At launch: makes the system match the setting. A leftover flag with the mode off means we crashed or
-    /// were force-quit while the Dock was hidden, so the user's settings are restored.
-    func reconcile(enabled: Bool) {
-        if enabled { apply() } else { restore() }
+    /// At launch: makes the system match the setting and returns whether the mode stays on. A leftover flag means
+    /// the last run died with the Dock hidden (a clean quit restores it), so the Dock comes back and the mode goes
+    /// off: re-hiding it would strand the user with no Dock and no menu bar item if SuperDock crashes again.
+    func reconcile(enabled: Bool) -> Bool {
+        if isApplied {
+            restore()
+            return false
+        }
+        if enabled { apply() }
+        return enabled
     }
 
     /// App bundles pinned in the system Dock, in order, to seed SuperDock's own strip.
