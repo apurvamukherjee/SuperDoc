@@ -212,13 +212,17 @@ The panels that open from the bar, the notch and your keyboard, in the same styl
 
 ## 9. Desktop widgets
 
-AI Limits, Coding Agents and Date also come as macOS desktop widgets, small and medium. They're the bar's own tiles, so they look the same. Add them from the desktop: right-click → **Edit Widgets** → search "SuperDock". Right-click a placed widget → **Edit** to pick its theme.
+64 desktop widgets: the bar's own tiles, plus 26 made for the desktop, among them Up Next with a Join button, Agenda, Reminders, Habits, Mood, Top 3 Today, Headlines, Currency, Stocks & Crypto, Air Quality, Photo Frame and health from your iPhone. Add them from the desktop: right-click → **Edit Widgets** → search "SuperDock". Right-click a placed widget → **Edit** to pick its theme and settings.
 
-Themes are **Automatic** (follows light and dark mode), **Dark**, **Light** and **Paper**, plus your own: make a theme from a picture or a color/gradient in **Settings → Appearance → Desktop widget themes**, choose light or dark text, and dim a busy picture so the numbers stay readable. Pictures and colors show when **Widget style** is **Full-color** (System Settings → Desktop & Dock); when macOS dims widgets to monochrome or Liquid Glass, it replaces every widget's background with its own.
+You can run SuperDock as **desktop widgets only**: untick **Show Bar** in the menu bar, or pick it when SuperDock first opens. With no bar, there's no Accessibility prompt and almost no CPU use.
 
-The widgets read your limits and sessions themselves, so they keep working when SuperDock isn't running. While it is, SuperDock nudges them when something changes: within a minute when an agent needs you.
+Many widgets keep working when SuperDock isn't running: clocks, timers, Water, Habits, weather, headlines, rates, AI Limits and Coding Agents. Those that need SuperDock to read something for them (CPU, Now Playing, your calendar) show **Open SuperDock**. Every widget, its data source and what it does with SuperDock closed: [docs/desktop-widgets.md](docs/desktop-widgets.md).
 
-<img src="docs/images/ui/desktop-widgets.jpg" alt="AI Limits, Coding Agents and Date desktop widgets, small and medium, in every built-in theme and two custom gradients" width="100%">
+Themes are **Automatic**, **Dark**, **Light** and **Paper**, plus your own from a picture or a color/gradient in **Settings → Appearance → Desktop widget themes**. Pictures and colors show when **Widget style** is **Full-color** (System Settings → Desktop & Dock).
+
+<img src="docs/images/ui/desktop-widgets.jpg" alt="The bar's tiles as desktop widgets, small and medium, in dark and light" width="100%">
+
+<img src="docs/images/ui/desktop-widgets-more.jpg" alt="The 26 desktop-only widgets, among them calendar, reminders, habits, mood, headlines, markets, health and a photo frame, in dark and light" width="100%">
 
 ## 10. Design rules
 
@@ -273,7 +277,7 @@ The full brief is [design/DESIGN_BRIEF.md](design/DESIGN_BRIEF.md); full-resolut
 - **Styles**: Liquid Glass, Frosted, Solid or Paper, plus corner radius, opacity and accent color
 - **Launchpad** (⌃⌥⌘L) with custom icons
 - **Live wallpapers**: an animated aurora or your own video
-- **Desktop widgets**: AI Limits, Coding Agents and Date on your desktop, themed with your own pictures and colors
+- **Desktop widgets**: 64 of them, themed with your own pictures and colors, with or without the bar ([list](docs/desktop-widgets.md))
 - **Dock replacement mode**: hide the system Dock and let SuperDock take its place. Your Dock settings come back when you turn it off.
 
 ### 🔌 Plugins
@@ -287,8 +291,10 @@ A plugin is a single JSON file: an `https` URL, plus which values to show from t
 | AI limit percentages and session status | sends analytics or telemetry |
 | Clipboard items, stored only on this Mac | stores concealed or password items |
 | Weather from Open-Meteo, for your chosen city | asks for an account |
+| Calendar, reminders and contacts, only for widgets you place | sends calendar, contact or health data anywhere |
+| Health numbers your own iPhone Shortcut exports | |
 
-The desktop widgets are sandboxed and can only read the AI status files and SuperDock's own folder, read-only. Each permission is only requested when a feature that needs it is turned on. Screen Recording is only for window previews; Automation is only for Quick Actions and Now Playing cover art.
+The desktop widgets are sandboxed: they can read the AI status files and use SuperDock's own folder, and they go online only for the widgets that fetch something (weather, rates, markets, headlines), only while those are placed. Each permission is only requested when a feature that needs it is turned on: Calendars, Reminders and Contacts only for those widgets, Screen Recording only for window previews, Automation only for Quick Actions and Now Playing cover art. Details: [docs/desktop-widgets.md#privacy](docs/desktop-widgets.md#privacy).
 
 ## Performance
 
