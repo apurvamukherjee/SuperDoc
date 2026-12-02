@@ -4,11 +4,17 @@
 <dict>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
 	<key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
 	<array>
 		<string>/Library/Application Support/SuperDock/</string>
 		<string>/.claude/sessions/</string>
 		<string>/.codex/sessions/</string>
+	</array>
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+	<array>
+		<string>/Library/Application Support/SuperDock/Widgets/</string>
 	</array>
 </dict>
 </plist>

@@ -9,5 +9,24 @@
 	<string>$(SPARKLE_PUBLIC_KEY)</string>
 	<key>SUEnableInstallerLauncherService</key>
 	<false/>
+	<!-- Desktop widgets reach the app through superdock:// links (SuperDockLink). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dev.superdock.SuperDock</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>superdock</string>
+			</array>
+		</dict>
+	</array>
+	<!-- Desktop widgets ask for these through PermissionCenter, the first time a widget needing them is placed. -->
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Up Next and Agenda show your events for the next two days.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>The Reminders widget shows a list and lets you tick items off.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Birthdays and Favorite Contacts show people from your contacts.</string>
 </dict>
 </plist>
