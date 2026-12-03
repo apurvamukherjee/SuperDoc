@@ -21,7 +21,7 @@ Everything decided and planned on 2026-12-01, in one file, so work can continue 
 - **Design approved:** all four sections (architecture, widgets-only mode, ports, new widgets), keeping all 26 new widgets.
 - **Plan:** the index and Part 1 (foundation) are written in full. Parts 2–4 are written one at a time, each after the part before it lands (see §7 for why).
 
-### 1.2 Not done
+### 1.2 Not done (stale as of 2026-12-02: Parts 1–4 are done and committed; see §1.4–§1.7)
 
 - Part 1 hasn't started. The open question is how to run it (§10.1).
 - Part 2 is implemented (2026-12-02); see §1.5. It differs from the spec in six places, listed at its top (no large sizes; one heartbeat instead of per-file `writtenAt`; Weather/Git settings in `widget-settings.json`; and others). The plans for Parts 3 and 4 are still outlines (§9).
@@ -38,7 +38,7 @@ Everything decided and planned on 2026-12-01, in one file, so work can continue 
   - The placement copy is a multi-line string (the plan's one-liner was 147 characters, over the lint limit).
   - Added a widgets-only row to the Debug onboarding gallery (`OnboardingGallery.swift`) for visual review; rendered and checked.
 - **`release.sh` side effects to know:** it `rm -rf`s `build/dist` (your 1.1.0 DMG lives there) and rewrites `packaging/homebrew/superdock.rb`. For the test build, `build/dist` was moved aside and restored, the test output kept in `build/dist-1.2.0-test/`, and the cask reverted.
-- **Pre-existing log noise (not Part 1):** each launch logs `Could not find an intent with identifier ThemedWidgetIntent` from `DesktopWidgetReloads`' `getCurrentConfigurations`; the intent type exists only in the extension.
+- **Pre-existing log noise (not Part 1):** each launch logs `Could not find an intent with identifier ThemedWidgetIntent` from `DesktopWidgetReloads`' `getCurrentConfigurations`; the intent type exists only in the extension. **Won't fix (2026-12-02):** `siriactionsd` logs it (61 times in 24 h) and nothing breaks; that call is what starts the feeds for placed widgets, so it stays.
 - **UI checks still to do (need a person at the screen):**
   1. Water tile on the bar: tap twice → `trackers.json` shows `"count" : 2` for today; edit it to 5 → the bar shows 5 within a second.
   2. Menu bar → untick **Show Bar**: the bar goes, CPU settles, ⌥Tab still works; Settings → Placement shows "Desktop widgets only" with the rest greyed out; tick it again → bar returns. With "Replace the system Dock" on, unticking **Show Bar** brings the system Dock back.
@@ -91,7 +91,14 @@ Everything decided and planned on 2026-12-01, in one file, so work can continue 
   4. Break Reminder's notification firing, and a finished Pomodoro appearing in Focus Stats.
 - **Build folders:** `build/dist` is untouched (1.1.0). Part 3's release-style build is in `build/dist-1.2.0-part3/`.
 
-### 1.3 Uncommitted files
+### 1.7 Part 4 results (2026-12-02)
+
+- **Released:** v1.2.0 is on GitHub (unsigned, ad-hoc; `SuperDock-1.2.0.dmg`), and its checksum is in `packaging/homebrew/superdock.rb`. Docs for all 64 widgets, the iPhone health Shortcut guide and the 1.2 release notes are committed.
+- **Tests:** 158/158 pass; `swiftlint lint --quiet` prints nothing.
+- **Shipped without a Sparkle key**, so 1.2.0 never checks for updates; the cask no longer claims `auto_updates`.
+- **What's left:** `docs/superpowers/plans/2026-12-02-after-1.2.0.md` (install, UI checks, the iPhone Shortcut, cleanup, a possible 1.2.1).
+
+### 1.3 Uncommitted files (stale as of 2026-12-02: everything below is committed)
 
 | File | Change |
 |---|---|
@@ -159,7 +166,7 @@ Outside the repo, the assistant's memory (`~/.claude/projects/…/memory/widgets
   ```
 
   The assistant offered to do this; you haven't answered.
-- **Cask `zap`** (`packaging/homebrew/superdock.rb`) trashes the restore file without restoring the Dock. Consider running `defaults delete com.apple.dock autohide-delay; killall Dock` in an `uninstall_postflight` when the restore file exists.
+- **Cask `zap`** (`packaging/homebrew/superdock.rb`) trashes the restore file without restoring the Dock. Consider running `defaults delete com.apple.dock autohide-delay; killall Dock` in an `uninstall_postflight` when the restore file exists. **Done 2026-12-03:** an `uninstall script:` restores the saved values (after-1.2.0 plan, D3).
 - **The 0.1.0 SwiftUI lock crash** wasn't reproduced on the current source. The reconcile safety net means that even if it happens again, the second launch gives the Dock back.
 
 ---
