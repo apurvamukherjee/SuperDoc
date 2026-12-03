@@ -17,9 +17,9 @@
    build/release/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys
    ```
    (Run `scripts/release.sh` once first so the Sparkle tools are downloaded.) Put the public key in `project.yml` → `SPARKLE_PUBLIC_KEY`, or export it as an environment variable for each release.
-4. **Homebrew tap** (when you're ready to publish): create a public repo named `homebrew-superdock`, then add `packaging/homebrew/superdock.rb` to it as `Casks/superdock.rb`. Users then install with:
+4. **Homebrew tap:** copy `packaging/homebrew/superdock.rb` into the `apurvamukherjee/homebrew-tap` repo as `Casks/superdock.rb`. Users then install with:
    ```sh
-   brew install --cask apurvamukherjee/superdock/superdock
+   brew install --cask apurvamukherjee/tap/superdock
    ```
 
 ## Each release
