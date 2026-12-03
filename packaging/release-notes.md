@@ -12,6 +12,10 @@ A free, native companion for your Mac's Dock, or your desktop: live widgets, you
 
 Or with Homebrew: `brew install --cask apurvamukherjee/tap/superdock`
 
+### What's new in 1.3.1
+
+- **Fixed:** with an auto-hiding Dock, the bar still dipped or slid away with the Dock when you moved onto it. On macOS 26 the Dock floats a little above the screen edge, which 1.3 mistook for the Dock still being out. The bar now stays put while the pointer is on it, between it and the Dock, or below the Dock, and slides away once the pointer leaves. It also no longer gets stuck just off the screen edge.
+
 ### What's new in 1.3
 
 - **Click a widget to open its app.** Clocks and dates open Calendar, weather opens Weather, CPU and memory open Activity Monitor, Battery and Wi-Fi open their Settings pane, Stack, Git Status and Photo Frame open their folder. Buttons inside widgets work as before.
