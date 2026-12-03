@@ -79,7 +79,7 @@ struct AILimitsDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.aiLimits, intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: AILimitsView.Content.sample, read: Self.read)) { entry in
-            ThemedWidgetView(entry: entry) { content, _ in AILimitsView(content: content) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.aiLimits) { content, _ in AILimitsView(content: content) }
         }
         .configurationDisplayName("AI Limits")
         .description("Claude and Codex usage limits, in your own theme.")
@@ -104,7 +104,7 @@ struct AgentsDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.agents, intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: AgentItem.samples(now: .now), read: Self.read)) { entry in
-            ThemedWidgetView(entry: entry) { agents, date in AgentsBoardView(agents: agents, now: date) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.agents) { agents, date in AgentsBoardView(agents: agents, now: date) }
         }
         .configurationDisplayName("Coding Agents")
         .description("Your Claude Code and Codex sessions: who's working and who needs you.")
@@ -126,7 +126,7 @@ struct DateDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.date, intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: Date.now, read: Self.read)) { entry in
-            ThemedWidgetView(entry: entry) { date, _ in DateWidgetView(date: date) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.date) { date, _ in DateWidgetView(date: date) }
         }
         .configurationDisplayName("Date")
         .description("Today's date as a tear-off leaf, in your own theme.")
@@ -232,8 +232,12 @@ extension ThemedProvider where Intent == ThemedWidgetIntent {
 
 struct ThemedWidgetView<Value, Content: View>: View {
     let entry: ThemedEntry<Value>
+    /// A click outside the widget's buttons opens what this kind is about (`WidgetTaps` in the app).
+    let kind: String
     /// The bar layout a medium widget draws: `.wide` for tiles whose bar sizes start at W (Month Calendar, 7-Day).
     var mediumSize = TileSize.medium
+    /// The folder a click opens, for widgets that show one (Stack, Git Status, Photo Frame).
+    var folder: ((Value) -> String?)?
     @ViewBuilder let content: (Value, Date) -> Content
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -249,5 +253,6 @@ struct ThemedWidgetView<Value, Content: View>: View {
             .containerBackground(for: .widget) {
                 DesktopThemeBackground(theme: entry.theme, surface: surface, image: entry.image)
             }
+            .widgetURL(SuperDockLink.tap(kind: kind, path: folder?(entry.value)).url)
     }
 }

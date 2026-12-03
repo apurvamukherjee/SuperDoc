@@ -86,6 +86,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DesktopWidgetFeeds.open(path)
             case let .grant(permission):
                 PermissionCenter.ask(permission)
+            case let .tap(kind, path):
+                WidgetTaps.open(kind: kind, path: path)
             case nil:
                 log.error("Ignored a link SuperDock doesn't open: \(url.absoluteString, privacy: .private)")
             }

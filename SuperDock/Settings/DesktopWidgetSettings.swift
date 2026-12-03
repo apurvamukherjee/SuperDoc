@@ -138,8 +138,8 @@ private struct DesktopThemeRow: View {
     }
 }
 
-/// Settings → Appearance → Desktop widget data: what desktop widgets can't ask for themselves (WidgetKit has no text
-/// input or folder picker), the weather city and the repository Git Status watches.
+/// Settings → Appearance → Desktop widget data: the weather city widgets use when Edit Widget names none, and the
+/// repositories Git Status widgets pick from (Edit Widget can't browse for a folder).
 struct DesktopWidgetDataSection: View {
     @State private var prefs = JSONFile.load(DesktopWidgetPrefs.self, from: SharedFiles.url(.prefs)) ?? DesktopWidgetPrefs()
 
@@ -147,34 +147,50 @@ struct DesktopWidgetDataSection: View {
         Section {
             WeatherSettings(settings: Binding(get: { WeatherWidget.Settings(place: prefs.place, unit: prefs.unit) },
                                               set: { prefs.place = $0.place; prefs.unit = $0.unit }))
-            LabeledContent("Git repository") {
-                HStack {
-                    Text(prefs.gitRepository.isEmpty ? "None" : (prefs.gitRepository as NSString).lastPathComponent)
-                    Button("Choose Folder…", action: chooseRepository)
-                }
-            }
+            FolderList(title: String(localized: "Git repositories"), folders: $prefs.gitRepositories)
         } header: {
             Text("Desktop widget data")
         } footer: {
-            Text("The Weather widgets show this city. Git Status watches this repository.")
+            Text("Weather widgets show this city unless you pick another in Edit Widget. "
+                 + "Each Git Status widget picks one of these repositories in Edit Widget.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .onChange(of: prefs) { _, prefs in
             SharedFiles.update(.prefs, empty: DesktopWidgetPrefs()) {
                 $0.place = prefs.place
                 $0.unit = prefs.unit
-                $0.gitRepository = prefs.gitRepository
+                $0.gitRepositories = prefs.gitRepositories
             }
             DesktopWidgetReloads.prefsChanged()
         }
     }
+}
 
-    private func chooseRepository() {
+/// Folders widgets pick from in Edit Widget, which can't browse for one: each with Remove, and Add… below.
+struct FolderList: View {
+    let title: String
+    @Binding var folders: [String]
+
+    var body: some View {
+        LabeledContent(title) {
+            Button("Add…", action: add)
+        }
+        ForEach(folders, id: \.self) { folder in
+            HStack {
+                Text((folder as NSString).lastPathComponent)
+                Text((folder as NSString).deletingLastPathComponent).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                Spacer()
+                Button("Remove") { folders.removeAll { $0 == folder } }
+            }
+        }
+    }
+
+    private func add() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        prefs.gitRepository = url.path
+        guard panel.runModal() == .OK, let path = panel.url?.path, !folders.contains(path) else { return }
+        folders.append(path)
     }
 }
 

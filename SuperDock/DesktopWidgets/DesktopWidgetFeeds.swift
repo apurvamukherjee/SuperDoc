@@ -111,7 +111,8 @@ enum DesktopWidgetFeeds {
     static func open(_ path: String) {
         let stack = JSONFile.load(StackFile.self, from: SharedFiles.url(.stack))
         let apps = JSONFile.load(AppsFile.self, from: SharedFiles.url(.apps))
-        guard OpenablePaths.contains(path, stack: stack, apps: apps) else {
+        let prefs = JSONFile.load(DesktopWidgetPrefs.self, from: SharedFiles.url(.prefs)) ?? DesktopWidgetPrefs()
+        guard OpenablePaths.contains(path, stack: stack, apps: apps, folders: prefs.gitRepositories + prefs.photoFolders) else {
             return log.error("Ignored an open link for a path no widget showed: \(path, privacy: .private)")
         }
         NSWorkspace.shared.open(URL(fileURLWithPath: path))

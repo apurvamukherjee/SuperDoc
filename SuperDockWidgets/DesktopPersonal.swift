@@ -41,7 +41,9 @@ struct MoodDesktopWidget: Widget {
                                    let log = JSONFile.load(MoodLog.self, from: SharedFiles.url(.mood)) ?? MoodLog()
                                    return EntryDates.untilMidnight(from: now).map { ($0, log) }
                                }) { entry in
-            ThemedWidgetView(entry: entry) { log, date in MoodView(log: log, now: date, pick: { .intent(SetMoodIntent($0)) }) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.mood) { log, date in
+                MoodView(log: log, now: date, pick: { .intent(SetMoodIntent($0)) })
+            }
         }
         .configurationDisplayName("Mood")
         .description("Tap how you feel today. Medium shows your week.")
@@ -66,7 +68,9 @@ struct HabitsDesktopWidget: Widget {
                                                                                         now: .now)) { intent, now in
                                    PersonalReads.habits([intent.habit1, intent.habit2, intent.habit3, intent.habit4], now: now)
                                }) { entry in
-            ThemedWidgetView(entry: entry) { rows, _ in HabitsView(rows: rows, toggle: { .intent(ToggleHabitIntent($0)) }) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.habits) { rows, _ in
+                HabitsView(rows: rows, toggle: { .intent(ToggleHabitIntent($0)) })
+            }
         }
         .configurationDisplayName("Habits")
         .description("Up to four daily habits with streaks. Name them in Edit Widget.")
@@ -97,8 +101,16 @@ enum PersonalReads {
             .entries(from: now, after: 30)
     }
 
-    static func contacts(now: Date) -> [(date: Date, value: AppFed<Gated<ContactsFile>>)] {
-        Gated.read(.contacts, as: ContactsFile.self, needing: .contacts, now: now).entries(from: now, after: 60)
+    static func contacts(_ intent: ContactsWidgetIntent, now: Date) -> [(date: Date, value: AppFed<Gated<ContactsFile>>)] {
+        // None picked means everyone, so a widget placed before 1.3 keeps showing all the favorites.
+        let picked = Set((intent.people ?? []).map(\.id))
+        return Gated.read(.contacts, as: ContactsFile.self, needing: .contacts, now: now)
+            .map { gated in
+                gated.map { file in
+                    picked.isEmpty ? file : ContactsFile(people: file.people.filter { picked.contains($0.id) })
+                }
+            }
+            .entries(from: now, after: 60)
     }
 
     static var sampleFocus: [FocusDay] {
@@ -148,9 +160,8 @@ struct Top3DesktopWidget: Widget {
                                    let state = JSONFile.load(Top3State.self, from: SharedFiles.url(.top3)) ?? Top3State()
                                    return EntryDates.untilMidnight(from: now).map { ($0, state.today(TrackerState.dayKey(for: $0))) }
                                }) { entry in
-            ThemedWidgetView(entry: entry) { items, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.top3) { items, _ in
                 Top3View(items: items, tick: { .intent(ToggleTop3Intent($0)) })
-                    .widgetURL(SuperDockLink.top3.url)
             }
         }
         .configurationDisplayName("Top 3 Today")
@@ -167,7 +178,7 @@ struct FocusStatsDesktopWidget: Widget {
                                    let trackers = JSONFile.load(TrackerState.self, from: SharedFiles.url(.trackers)) ?? TrackerState()
                                    return EntryDates.untilMidnight(from: now).map { ($0, trackers.focusWeek(endingOn: $0)) }
                                }) { entry in
-            ThemedWidgetView(entry: entry) { week, _ in FocusStatsView(week: week) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.focusStats) { week, _ in FocusStatsView(week: week) }
         }
         .configurationDisplayName("Focus Stats")
         .description("Pomodoros finished today and this week.")
@@ -224,7 +235,7 @@ struct BreakDesktopWidget: Widget {
                                                                            kind: .stretch)) { intent, now in
                                    PersonalReads.breaks(interval: intent.interval, kind: intent.kind, now: now)
                                }) { entry in
-            ThemedWidgetView(entry: entry) { value, date in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.breaks) { value, date in
                 let action = TileAction.intent(BreakIntent(interval: value.interval, kind: value.kind))
                 BreakView(state: value.state, now: date, start: action, skip: action)
             }
@@ -240,7 +251,7 @@ struct AppTimeDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.appTime, intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: PersonalReads.sampleAppTime, read: PersonalReads.appTime)) { entry in
-            ThemedWidgetView(entry: entry) { data, date in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.appTime) { data, date in
                 AppFedView(data: data) { log in
                     let key = TrackerState.dayKey(for: date)
                     AppTimeView(top: log.top(on: key, limit: 4), total: log.total(on: key))
@@ -287,7 +298,7 @@ struct ShortcutsDesktopWidget: Widget {
                                                                               "Make GIF"])) { intent, now in
                                    PersonalReads.shortcuts(chosen: intent.shortcuts?.map(\.id), now: now)
                                }) { entry in
-            ThemedWidgetView(entry: entry) { data, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.shortcuts) { data, _ in
                 AppFedView(data: data) { names in
                     ShortcutsView(names: names, run: { .intent(SendCommandIntent("shortcuts.run", value: $0)) })
                 }
@@ -302,9 +313,9 @@ struct ShortcutsDesktopWidget: Widget {
 
 struct ContactsDesktopWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: DesktopWidgetKind.contacts, intent: ThemedWidgetIntent.self,
+        AppIntentConfiguration(kind: DesktopWidgetKind.contacts, intent: ContactsWidgetIntent.self,
                                provider: ThemedProvider(sample: PersonalReads.sampleContacts, read: PersonalReads.contacts)) { entry in
-            ThemedWidgetView(entry: entry) { data, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.contacts) { data, _ in
                 GatedView(data: data) { file in
                     ContactsView(people: file.people,
                                  image: { $0.image.flatMap { NSImage(contentsOf: SharedFiles.images.appending(path: $0)) } },
@@ -313,7 +324,7 @@ struct ContactsDesktopWidget: Widget {
             }
         }
         .configurationDisplayName("Favorite Contacts")
-        .description("Call, FaceTime or message your people. Pick them in SuperDock Settings → Appearance.")
+        .description("Call, FaceTime or message your people. Add favorites in SuperDock Settings, pick who shows in Edit Widget.")
         .supportedFamilies([.systemSmall, .systemMedium])
         .contentMarginsDisabled()
     }

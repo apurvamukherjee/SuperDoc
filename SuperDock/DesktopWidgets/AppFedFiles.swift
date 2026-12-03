@@ -152,9 +152,10 @@ struct PortsFile: Codable, Equatable, Sendable {
 /// What `superdock://open?path=` may open: only what the app itself put on a widget, so a web page can't use the link to
 /// open arbitrary files (spec §3.3).
 enum OpenablePaths {
-    static func contains(_ path: String, stack: StackFile?, apps: AppsFile?) -> Bool {
+    /// `folders`: the Git repositories and photo folders added in Settings, which those widgets open on a click.
+    static func contains(_ path: String, stack: StackFile?, apps: AppsFile?, folders: [String] = []) -> Bool {
         let shown = (stack?.stacks.values.flatMap { $0.newest + [$0.folder].compactMap(\.self) } ?? [])
-            + (apps?.apps.map(\.path) ?? [])
+            + (apps?.apps.map(\.path) ?? []) + folders
         return shown.contains(path)
     }
 }

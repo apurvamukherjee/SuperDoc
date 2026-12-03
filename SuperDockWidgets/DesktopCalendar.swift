@@ -9,7 +9,7 @@ struct UpNextDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.upNext, intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: CalendarReads.sampleCalendar, read: CalendarReads.calendar)) { entry in
-            ThemedWidgetView(entry: entry) { data, date in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.upNext) { data, date in
                 GatedView(data: data) { file in
                     let event = file.upNext(at: date)
                     UpNextView(event: event, now: date,
@@ -28,7 +28,7 @@ struct AgendaDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.agenda, intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: CalendarReads.sampleCalendar, read: CalendarReads.calendar)) { entry in
-            ThemedWidgetView(entry: entry) { data, date in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.agenda) { data, date in
                 GatedView(data: data) { file in AgendaView(file: file, now: date) }
             }
         }
@@ -80,7 +80,7 @@ struct RemindersDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.reminders, intent: RemindersWidgetIntent.self,
                                provider: ThemedProvider(sample: CalendarReads.sampleReminders, read: CalendarReads.reminders)) { entry in
-            ThemedWidgetView(entry: entry) { data, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.reminders) { data, _ in
                 GatedView(data: data) { value in
                     let list = value.file.lists.first { $0.id == value.listID }
                     RemindersListView(title: list?.title ?? String(localized: "Reminders"),
@@ -101,7 +101,7 @@ struct BirthdaysDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.birthdays, intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: CalendarReads.sampleBirthdays, read: CalendarReads.birthdays)) { entry in
-            ThemedWidgetView(entry: entry) { data, date in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.birthdays) { data, date in
                 GatedView(data: data) { file in BirthdaysView(upcoming: file.upcoming(from: date, limit: 5), now: date) }
             }
         }
@@ -181,7 +181,9 @@ struct CountdownDesktopWidget: Widget {
                                    let value = CountdownDayValue(name: intent.name, date: intent.date)
                                    return EntryDates.days(from: now, count: 7).map { ($0, value) }
                                }) { entry in
-            ThemedWidgetView(entry: entry) { value, date in CountdownDayView(title: value.name, date: value.date, now: date) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.countdown) { value, date in
+                CountdownDayView(title: value.name, date: value.date, now: date)
+            }
         }
         .configurationDisplayName("Countdown")
         .description("Days to something. Set its name and date in Edit Widget.")
@@ -207,7 +209,7 @@ struct TimeZonesDesktopWidget: Widget {
                                    let ids = zip([intent.zone1, intent.zone2, intent.zone3], Self.defaults).map { $0 ?? $1 }
                                    return EntryDates.minutes(from: now, count: 60).map { ($0, ids) }
                                }) { entry in
-            ThemedWidgetView(entry: entry) { ids, date in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.timeZones) { ids, date in
                 TimeZonePlannerView(zones: ids.compactMap(TimeZone.init(identifier:)), now: date)
             }
         }

@@ -59,7 +59,7 @@ struct HeadlinesDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.headlines, intent: HeadlinesWidgetIntent.self,
                                provider: ThemedProvider(sample: InfoReads.sampleFeed, read: InfoReads.headlines)) { entry in
-            ThemedWidgetView(entry: entry) { data, date in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.headlines) { data, date in
                 FetchedView(data: data) { feed, asOf in
                     HeadlinesView(feed: feed, asOf: asOf, now: date,
                                   open: { url in url.flatMap { SuperDockLink.open($0).url }.map(TileAction.link) ?? .run {} })
@@ -89,7 +89,7 @@ struct RatesDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.rates, intent: RatesWidgetIntent.self,
                                provider: ThemedProvider(sample: InfoReads.sampleRates, read: InfoReads.rates)) { entry in
-            ThemedWidgetView(entry: entry) { data, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.rates) { data, _ in
                 FetchedView(data: data) { value, asOf in RatesView(base: value.base, rates: value.rates, asOf: asOf) }
             }
         }
@@ -107,14 +107,14 @@ struct AirValue {
 
 struct AirQualityDesktopWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: DesktopWidgetKind.airQuality, intent: ThemedWidgetIntent.self,
+        AppIntentConfiguration(kind: DesktopWidgetKind.airQuality, intent: WeatherWidgetIntent.self,
                                provider: ThemedProvider(sample: InfoReads.sampleAir, read: InfoReads.air)) { entry in
-            ThemedWidgetView(entry: entry) { data, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.airQuality) { data, _ in
                 FetchedView(data: data) { value, asOf in AirQualityView(air: value.air, place: value.place, asOf: asOf) }
             }
         }
         .configurationDisplayName("Air Quality")
-        .description("The air where you are, and pollen. Uses the city set in SuperDock Settings → Appearance.")
+        .description("The air and pollen for any city. Pick it in Edit Widget.")
         .supportedFamilies([.systemSmall])
         .contentMarginsDisabled()
     }
@@ -205,10 +205,9 @@ enum InfoReads {
         return EntryDates.refresh(from: now, after: 60).map { ($0, value) }
     }
 
-    static func air(now: Date) async -> [(date: Date, value: Fetched<AirValue>)] {
-        let prefs = JSONFile.load(DesktopWidgetPrefs.self, from: SharedFiles.url(.prefs)) ?? DesktopWidgetPrefs()
+    static func air(_ intent: WeatherWidgetIntent, now: Date) async -> [(date: Date, value: Fetched<AirValue>)] {
         let value: Fetched<AirValue>
-        if let place = prefs.place {
+        if let place = intent.resolved().place {
             let url = AirQualityResponse.url(latitude: place.latitude, longitude: place.longitude)
             value = switch await Fetcher.decode(AirQualityResponse.self, from: url, maxAge: 3600, now: now) {
             case let .ready(response, asOf): .ready(AirValue(air: response.current, place: place.name), asOf: asOf)
@@ -228,7 +227,7 @@ struct QuoteDesktopWidget: Widget {
                                provider: ThemedProvider(sample: Quotes.all[0]) { now in
                                    EntryDates.days(from: now, count: 7).map { ($0, Quotes.pick(for: $0)) }
                                }) { entry in
-            ThemedWidgetView(entry: entry) { quote, _ in QuoteView(quote: quote) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.quote) { quote, _ in QuoteView(quote: quote) }
         }
         .configurationDisplayName("Quote of the Day")
         .description("A new quote each morning.")
@@ -252,7 +251,7 @@ struct MarketsDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.markets, intent: MarketsWidgetIntent.self,
                                provider: ThemedProvider(sample: InfoReads.sampleMarkets, read: InfoReads.markets)) { entry in
-            ThemedWidgetView(entry: entry) { data, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.markets) { data, _ in
                 FetchedView(data: data) { value, asOf in MarketsView(quotes: value.quotes, needsKey: value.needsKey, asOf: asOf) }
             }
         }

@@ -1,6 +1,7 @@
 import Foundation
 
-/// Photo Frame's pictures: downsized copies the app made from the folder picked in Settings.
+/// Photo Frame's pictures: downsized copies the app made from one folder added in Settings. `photos.json` holds one
+/// per folder, so each widget shows the folder it picked.
 struct PhotosFile: Codable, Equatable, Sendable {
     /// The folder they came from, so a new pick is noticed.
     var folder: String

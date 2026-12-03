@@ -13,6 +13,21 @@ final class WeatherService {
         var name: String
         var latitude: Double
         var longitude: Double
+
+        /// How a widget's Edit Widget menu stores the city: everything needed to show it again, with no lookup.
+        var id: String { "\(latitude)|\(longitude)|\(name)" }
+
+        init(name: String, latitude: Double, longitude: Double) {
+            self.name = name
+            self.latitude = latitude
+            self.longitude = longitude
+        }
+
+        init?(id: String) {
+            let parts = id.split(separator: "|", maxSplits: 2).map(String.init)
+            guard parts.count == 3, let latitude = Double(parts[0]), let longitude = Double(parts[1]) else { return nil }
+            self.init(name: parts[2], latitude: latitude, longitude: longitude)
+        }
     }
 
     enum Unit: String, Codable, CaseIterable {
@@ -84,13 +99,20 @@ final class WeatherService {
     }
 
     func search(_ city: String) async throws -> Place? {
+        try await Self.places(matching: city, count: 1).first
+    }
+
+    /// Cities matching what was typed, best first. Static so a widget's Edit Widget city search can use it.
+    nonisolated static func places(matching text: String, count: Int) async throws -> [Place] {
         var components = URLComponents(string: "https://geocoding-api.open-meteo.com/v1/search")
-        components?.queryItems = [.init(name: "name", value: city), .init(name: "count", value: "1"), .init(name: "format", value: "json")]
-        guard let url = components?.url else { return nil }
+        components?.queryItems = [.init(name: "name", value: text), .init(name: "count", value: String(count)),
+                                  .init(name: "format", value: "json")]
+        guard let url = components?.url else { return [] }
         let (data, _) = try await URLSession.shared.data(from: url)
-        let result = try JSONDecoder().decode(GeocodingResponse.self, from: data).results?.first
-        return result.map { Place(name: [$0.name, $0.country].compactMap { $0 }.joined(separator: ", "),
-                                  latitude: $0.latitude, longitude: $0.longitude) }
+        return (try JSONDecoder().decode(GeocodingResponse.self, from: data).results ?? []).map {
+            Place(name: [$0.name, $0.admin1 == $0.name ? nil : $0.admin1, $0.country].compactMap { $0 }.joined(separator: ", "),
+                  latitude: $0.latitude, longitude: $0.longitude)
+        }
     }
 
     private func fetch(_ place: Place, unit: Unit, key: String) async {
@@ -247,6 +269,8 @@ private struct ForecastResponse: Decodable {
 private struct GeocodingResponse: Decodable {
     struct Result: Decodable {
         var name: String
+        /// State or region, which tells apart cities that share a name.
+        var admin1: String?
         var country: String?
         var latitude: Double
         var longitude: Double

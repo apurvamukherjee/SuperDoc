@@ -21,7 +21,7 @@ struct NowPlayingDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.nowPlaying, intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: MediaReads.sampleNowPlaying, read: MediaReads.nowPlaying)) { entry in
-            ThemedWidgetView(entry: entry) { data, date in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.nowPlaying) { data, date in
                 AppFedView(data: data) { value in
                     NowPlayingView(track: value.track.map { MediaReads.track($0, artwork: value.artwork, at: date) },
                                    action: { .intent(SendCommandIntent("nowPlaying", value: $0.rawValue, result: .nowPlaying)) })
@@ -82,7 +82,7 @@ struct QuickActionsDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.quickActions, intent: QuickActionsWidgetIntent.self,
                                provider: ThemedProvider(sample: MediaReads.sampleQuickActions, read: MediaReads.quickActions)) { entry in
-            ThemedWidgetView(entry: entry) { data, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.quickActions) { data, _ in
                 AppFedView(data: data) { value in
                     QuickActionsView(items: value.actions.map { action in
                         QuickActionsView.Item(id: action.rawValue, symbol: action.symbol, label: action.title,
@@ -103,7 +103,7 @@ struct WiFiDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.wifi, intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: AppFed.ready(WiFiFile(isOn: true)), read: MediaReads.wifi)) { entry in
-            ThemedWidgetView(entry: entry) { data, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.wifi) { data, _ in
                 AppFedView(data: data) { file in
                     WiFiView(isOn: file.isOn, toggle: .intent(SendCommandIntent("wifi.toggle", result: .wifi)))
                 }

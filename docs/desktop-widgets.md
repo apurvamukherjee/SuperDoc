@@ -1,6 +1,6 @@
 # Desktop widgets
 
-SuperDock has 64 macOS desktop widgets. Most are the bar's own tiles; 26 exist only on the desktop. To add one, right-click the desktop → **Edit Widgets** → search "SuperDock". To change one, right-click it → **Edit "…"** to pick its theme and settings.
+SuperDock has 64 macOS desktop widgets. Most are the bar's own tiles; 26 exist only on the desktop. To add one, right-click the desktop → **Edit Widgets** → search "SuperDock". To change one, right-click it → **Edit "…"** to pick its theme and settings. Clicking a widget opens the app it's about: Calendar for clocks and dates, Weather for weather, Activity Monitor for CPU and memory, the folder for Stack, Git Status and Photo Frame, and SuperDock for the rest.
 
 You can use the widgets with the bar, or on their own: untick **Show Bar** in the menu bar, or pick **Desktop widgets only** when SuperDock first opens. With the bar off, SuperDock needs no Accessibility access and uses almost no CPU.
 
@@ -70,11 +70,11 @@ These need a permission the first time (see [Permissions](#permissions)).
 | Agenda | M L | Calendars: today and tomorrow | Open SuperDock |
 | Reminders | M L | Reminders: one list or all, picked in Edit; tap to complete | Open SuperDock |
 | Birthdays | S M | Contacts: names and birthdays only | Open SuperDock |
-| Favorite Contacts | S M | Contacts you pick in **Settings → Appearance → Favorite contacts**; call, FaceTime or message | Open SuperDock |
+| Favorite Contacts | S M | Contacts you pick in **Settings → Appearance → Favorite contacts**; each widget can show a subset (Edit Widget → People); call, FaceTime or message | Open SuperDock |
 
 ### Weather and the outdoors
 
-All use the city set in **Settings → Appearance**, from Open-Meteo, no key needed.
+Each picks its own city and units in Edit Widget (type to search); left empty, it uses the city set in **Settings → Appearance**. From Open-Meteo, no key needed.
 
 | Widget | Sizes | Data | Closed |
 |---|---|---|---|
@@ -133,7 +133,7 @@ From your iPhone, through a Shortcut you set up once: see [iPhone health Shortcu
 
 | Widget | Sizes | Data | Closed |
 |---|---|---|---|
-| Git Status | M | SuperDock reads the repository set in **Settings → Appearance** | Open SuperDock |
+| Git Status | M | SuperDock reads the repositories added in **Settings → Appearance**; each widget picks one in Edit Widget | Open SuperDock |
 | Local Ports | M | SuperDock lists the ports open on this Mac | Open SuperDock |
 | UUID | S M | Made in the widget; tap to copy | Works |
 | Password Generator | S M | Made in the widget; length in Edit; tap to copy | Works |

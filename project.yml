@@ -201,6 +201,7 @@ targets:
       - SuperDock/DesktopWidgets/SharedMigration.swift
       - SuperDock/DesktopWidgets/WidgetCommand.swift
       - SuperDock/DesktopWidgets/SuperDockLink.swift
+      - SuperDock/DesktopWidgets/WidgetTaps.swift
       - SuperDock/Dock/BarVisibility.swift
       - SuperDock/App/Onboarding/OnboardingFlow.swift
       - SuperDock/DesktopWidgets/EntryDates.swift

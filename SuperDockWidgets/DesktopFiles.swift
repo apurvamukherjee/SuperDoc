@@ -28,9 +28,11 @@ struct StackDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.stack, intent: StackWidgetIntent.self,
                                provider: ThemedProvider(sample: FilesReads.sampleStack, read: FilesReads.stack)) { entry in
-            ThemedWidgetView(entry: entry) { data, date in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.stack, folder: { data in
+                if case let .ready(value) = data { value.stack.folder } else { nil }
+            }, content: { data, date in
                 AppFedView(data: data) { value in StackDesktopFace(value: value, date: date) }
-            }
+            })
         }
         .configurationDisplayName("Folder / Smart Stack")
         .description("The newest files in Downloads, Screenshots or Recent Files. Click to open. Needs SuperDock running.")
@@ -52,7 +54,6 @@ private struct StackDesktopFace: View {
         } else {
             StackFace(title: stack.title, thumbnails: value.thumbnails, count: stack.total,
                       newest: stack.newestDate.map { String(localized: "Newest \(ShortAge.text(since: $0, now: date))") })
-                .widgetURL(stack.folder.flatMap { SuperDockLink.openPath($0).url } ?? SuperDockLink.app.url)
         }
     }
 }
@@ -61,7 +62,7 @@ struct AppLauncherDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.apps, intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: FilesReads.sampleApps, read: FilesReads.apps)) { entry in
-            ThemedWidgetView(entry: entry) { data, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.apps) { data, _ in
                 AppFedView(data: data) { apps in AppLauncherView(apps: apps) }
             }
         }

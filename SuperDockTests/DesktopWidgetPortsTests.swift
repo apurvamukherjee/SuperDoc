@@ -102,9 +102,20 @@ struct WeatherCacheTests {
 
     @Test func prefsFromAnotherVersionStillLoad() throws {
         let prefs = try JSONDecoder().decode(DesktopWidgetPrefs.self, from: Data(#"{"gitRepository":"/repo","future":1}"#.utf8))
-        #expect(prefs.gitRepository == "/repo")
+        #expect(prefs.gitRepositories == ["/repo"])
         #expect(prefs.place == nil)
         #expect(prefs.unit == DesktopWidgetPrefs.defaultUnit)
+    }
+
+    @Test func singleFoldersFrom12BecomeListsAndStayLists() throws {
+        let old = try JSONDecoder().decode(DesktopWidgetPrefs.self,
+                                           from: Data(#"{"gitRepository":"","photoFolder":"/pics"}"#.utf8))
+        #expect(old.gitRepositories.isEmpty)
+        #expect(old.photoFolders == ["/pics"])
+        var prefs = old
+        prefs.gitRepositories = ["/a", "/b"]
+        let again = try JSONDecoder().decode(DesktopWidgetPrefs.self, from: JSONEncoder().encode(prefs))
+        #expect(again == prefs)
     }
 }
 

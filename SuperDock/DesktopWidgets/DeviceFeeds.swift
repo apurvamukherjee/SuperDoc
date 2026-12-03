@@ -3,23 +3,29 @@ import os
 
 private let log = Logger(subsystem: "dev.superdock.SuperDock", category: "desktop-widgets")
 
-/// Photo Frame: 20 random photos from the chosen folder, downsized into the widgets' folder; a new set every 6 hours.
+/// Photo Frame: 20 random photos from each folder added in Settings, downsized into the widgets' folder; new sets every
+/// 6 hours.
 @MainActor
 enum PhotosFeed {
     nonisolated static let extensions: Set<String> = ["jpg", "jpeg", "png", "heic", "tiff", "gif"]
     private static var lastWrite = Date.distantPast
 
     static func write(force: Bool = false, now: Date = .now) {
-        let folder = (JSONFile.load(DesktopWidgetPrefs.self, from: SharedFiles.url(.prefs)) ?? DesktopWidgetPrefs())
-            .photoFolder
-        let old = JSONFile.load(PhotosFile.self, from: SharedFiles.url(.photos))
-        guard force || old?.folder != folder || now.timeIntervalSince(lastWrite) > 6 * 3600 else { return }
+        let folders = (JSONFile.load(DesktopWidgetPrefs.self, from: SharedFiles.url(.prefs)) ?? DesktopWidgetPrefs())
+            .photoFolders
+        // 1.2 wrote a single set; read it too so its copies are cleaned up.
+        let url = SharedFiles.url(.photos)
+        let old = JSONFile.load([PhotosFile].self, from: url) ?? JSONFile.load(PhotosFile.self, from: url).map { [$0] } ?? []
+        guard force || old.map(\.folder) != folders || now.timeIntervalSince(lastWrite) > 6 * 3600 else { return }
         lastWrite = now
         Task {
-            let files = await Task.detached(priority: .utility) { copies(from: folder) }.value
-            JSONFile.save(PhotosFile(folder: folder, files: files), to: SharedFiles.url(.photos))
-            // Only our own downsized copies from the last set (hard rule 8).
-            for name in old?.files ?? [] where !files.contains(name) {
+            let sets = await Task.detached(priority: .utility) {
+                folders.map { PhotosFile(folder: $0, files: copies(from: $0)) }
+            }.value
+            JSONFile.save(sets, to: url)
+            let kept = Set(sets.flatMap(\.files))
+            // Only our own downsized copies from the last sets (hard rule 8).
+            for name in old.flatMap(\.files) where !kept.contains(name) {
                 do {
                     try FileManager.default.removeItem(at: SharedFiles.images.appending(path: name))
                 } catch {

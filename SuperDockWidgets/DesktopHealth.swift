@@ -28,8 +28,8 @@ private func healthWidget<Content: View>(_ kind: String, _ name: LocalizedString
                                          _ families: [WidgetFamily],
                                          @ViewBuilder content: @escaping (HealthValue, Date) -> Content) -> some WidgetConfiguration {
     AppIntentConfiguration(kind: kind, intent: ThemedWidgetIntent.self,
-                           provider: ThemedProvider(sample: HealthReads.sample, read: HealthReads.read)) { entry in
-        ThemedWidgetView(entry: entry) { value, date in HealthBody(value: value) { content(value, date) } }
+                           provider: ThemedProvider(sample: HealthReads.sample) { HealthReads.read(goal: nil, now: $0) }) { entry in
+        ThemedWidgetView(entry: entry, kind: kind) { value, date in HealthBody(value: value) { content(value, date) } }
     }
     .configurationDisplayName(name)
     .description(description)
@@ -37,12 +37,21 @@ private func healthWidget<Content: View>(_ kind: String, _ name: LocalizedString
     .contentMarginsDisabled()
 }
 
+/// Steps alone has its own intent: a daily goal picked in Edit Widget.
 struct StepsDesktopWidget: Widget {
     var body: some WidgetConfiguration {
-        healthWidget(DesktopWidgetKind.steps, "Steps", "Today's steps against your goal, from your iPhone.",
-                     [.systemSmall]) { value, date in
-            StepsView(snapshot: value.snapshot, goal: value.stepGoal, now: date)
+        AppIntentConfiguration(kind: DesktopWidgetKind.steps, intent: StepsWidgetIntent.self,
+                               provider: ThemedProvider(sample: HealthReads.sample) { intent, now in
+                                   HealthReads.read(goal: intent.goal, now: now)
+                               }) { entry in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.steps) { value, date in
+                HealthBody(value: value) { StepsView(snapshot: value.snapshot, goal: value.stepGoal, now: date) }
+            }
         }
+        .configurationDisplayName("Steps")
+        .description("Today's steps against your goal, from your iPhone.")
+        .supportedFamilies([.systemSmall])
+        .contentMarginsDisabled()
     }
 }
 
@@ -93,10 +102,11 @@ enum HealthReads {
     }
 
     /// Re-read hourly (an import lands at most every 15 minutes) and at midnight.
-    static func read(now: Date) -> [(date: Date, value: HealthValue)] {
+    /// `goal`: the Steps widget's own goal from Edit Widget; nil means the one in Settings.
+    static func read(goal: Int?, now: Date) -> [(date: Date, value: HealthValue)] {
         let export = JSONFile.load(HealthExport.self, from: SharedFiles.url(.healthExport))
         let manual = JSONFile.load(HealthManual.self, from: SharedFiles.url(.healthManual)) ?? HealthManual()
-        let goal = (JSONFile.load(DesktopWidgetPrefs.self, from: SharedFiles.url(.prefs)) ?? DesktopWidgetPrefs()).stepGoal
+        let goal = goal ?? (JSONFile.load(DesktopWidgetPrefs.self, from: SharedFiles.url(.prefs)) ?? DesktopWidgetPrefs()).stepGoal
         let value = HealthValue(snapshot: HealthSnapshot.make(export: export, manual: manual), stepGoal: goal)
         let midnight = Calendar.current.startOfDay(for: now).addingTimeInterval(86_400)
         return [(now, value), (min(now.addingTimeInterval(3600), midnight), value)]

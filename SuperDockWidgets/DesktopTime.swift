@@ -9,7 +9,7 @@ struct ClockDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.bar("time.clock"), intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: Date.now, read: TimeReads.minutes)) { entry in
-            ThemedWidgetView(entry: entry) { date, _ in ClockWidgetView(date: date) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.bar("time.clock")) { date, _ in ClockWidgetView(date: date) }
         }
         .configurationDisplayName("Clock")
         .description("The time, following your 12/24-hour setting.")
@@ -32,7 +32,7 @@ struct WorldClockDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.bar("time.worldClock"), intent: WorldClockWidgetIntent.self,
                                provider: ThemedProvider(sample: "Europe/London", read: TimeReads.worldClock)) { entry in
-            ThemedWidgetView(entry: entry) { identifier, date in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.bar("time.worldClock")) { identifier, date in
                 WorldClockView(date: date, zone: TimeZone(identifier: identifier) ?? .current,
                                city: WorldClockWidget.city(identifier))
             }
@@ -48,7 +48,9 @@ struct AnalogClockDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.bar("time.analog"), intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: Date.now, read: TimeReads.minutes)) { entry in
-            ThemedWidgetView(entry: entry) { date, _ in AnalogClockView(date: date, showsSeconds: false) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.bar("time.analog")) { date, _ in
+                AnalogClockView(date: date, showsSeconds: false)
+            }
         }
         .configurationDisplayName("Analog Clock")
         .description("A clock face.")
@@ -74,7 +76,9 @@ struct ProgressDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.bar("time.progress"), intent: ProgressWidgetIntent.self,
                                provider: ThemedProvider(sample: ProgressWidget.Period.year, read: TimeReads.progress)) { entry in
-            ThemedWidgetView(entry: entry) { period, date in PeriodProgressView(period: period, date: date) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.bar("time.progress")) { period, date in
+                PeriodProgressView(period: period, date: date)
+            }
         }
         .configurationDisplayName("Progress")
         .description("How far through the day, week, month or year you are.")
@@ -87,7 +91,7 @@ struct WeekNumberDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.bar("time.weekNumber"), intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: Date.now, read: TimeReads.days)) { entry in
-            ThemedWidgetView(entry: entry) { date, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.bar("time.weekNumber")) { date, _ in
                 let iso = TimeMath.isoWeek(of: date)
                 WeekNumberView(week: iso.week, weeksInYear: iso.weeksInYear)
             }
@@ -103,7 +107,9 @@ struct MoonDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.bar("time.moon"), intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: Date.now, read: TimeReads.days)) { entry in
-            ThemedWidgetView(entry: entry) { date, _ in MoonPhaseView(phase: MoonPhase(date: date)) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.bar("time.moon")) { date, _ in
+                MoonPhaseView(phase: MoonPhase(date: date))
+            }
         }
         .configurationDisplayName("Moon Phase")
         .description("Tonight's moon and the next full or new moon.")
@@ -116,7 +122,9 @@ struct MonthCalendarDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.bar("time.monthCalendar"), intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: Date.now, read: TimeReads.days)) { entry in
-            ThemedWidgetView(entry: entry, mediumSize: .wide) { date, _ in MonthCalendarView(date: date) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.bar("time.monthCalendar"), mediumSize: .wide) { date, _ in
+                MonthCalendarView(date: date)
+            }
         }
         .configurationDisplayName("Month Calendar")
         .description("This week and next, with today marked.")

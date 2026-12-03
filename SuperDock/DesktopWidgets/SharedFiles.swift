@@ -209,13 +209,19 @@ struct DesktopWidgetPrefs: Codable, Equatable, Sendable {
 
     var place: WeatherService.Place?
     var unit = DesktopWidgetPrefs.defaultUnit
-    /// The folder Git Status watches; empty for none.
-    var gitRepository = ""
+    /// The repositories Git Status widgets pick from (Edit Widget); the first is the default.
+    var gitRepositories: [String] = []
     /// Contact identifiers for Favorite Contacts, in order.
     var favoriteContacts: [String] = []
     var stepGoal = 10_000
-    /// Photo Frame's folder; empty for none.
-    var photoFolder = ""
+    /// The folders Photo Frame widgets pick from (Edit Widget); the first is the default.
+    var photoFolders: [String] = []
+
+    private enum CodingKeys: String, CodingKey {
+        case place, unit, gitRepositories, favoriteContacts, stepGoal, photoFolders
+        // 1.2's single values, read once into the lists.
+        case gitRepository, photoFolder
+    }
 }
 
 // Decoders that fall back to defaults, so a file written by an older or newer SuperDock still loads. They live in
@@ -291,9 +297,25 @@ extension DesktopWidgetPrefs {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         place = try values.decodeIfPresent(WeatherService.Place.self, forKey: .place)
         unit = try values.decodeIfPresent(WeatherService.Unit.self, forKey: .unit) ?? Self.defaultUnit
-        gitRepository = try values.decodeIfPresent(String.self, forKey: .gitRepository) ?? ""
+        gitRepositories = try values.decodeIfPresent([String].self, forKey: .gitRepositories)
+            ?? Self.list(try values.decodeIfPresent(String.self, forKey: .gitRepository))
         favoriteContacts = try values.decodeIfPresent([String].self, forKey: .favoriteContacts) ?? []
         stepGoal = try values.decodeIfPresent(Int.self, forKey: .stepGoal) ?? 10_000
-        photoFolder = try values.decodeIfPresent(String.self, forKey: .photoFolder) ?? ""
+        photoFolders = try values.decodeIfPresent([String].self, forKey: .photoFolders)
+            ?? Self.list(try values.decodeIfPresent(String.self, forKey: .photoFolder))
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encodeIfPresent(place, forKey: .place)
+        try values.encode(unit, forKey: .unit)
+        try values.encode(gitRepositories, forKey: .gitRepositories)
+        try values.encode(favoriteContacts, forKey: .favoriteContacts)
+        try values.encode(stepGoal, forKey: .stepGoal)
+        try values.encode(photoFolders, forKey: .photoFolders)
+    }
+
+    private static func list(_ single: String?) -> [String] {
+        single.map { $0.isEmpty ? [] : [$0] } ?? []
     }
 }

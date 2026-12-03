@@ -4,15 +4,16 @@ import WidgetKit
 
 struct PhotoFrameDesktopWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: DesktopWidgetKind.photos, intent: ThemedWidgetIntent.self,
+        AppIntentConfiguration(kind: DesktopWidgetKind.photos, intent: PhotoFrameWidgetIntent.self,
                                provider: ThemedProvider(sample: PhotosFile(folder: "", files: []),
                                                         read: DeviceReads.photos)) { entry in
-            ThemedWidgetView(entry: entry) { file, date in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.photos,
+                             folder: { $0.folder.isEmpty ? nil : $0.folder }, content: { file, date in
                 PhotoFrameView(image: file.pick(at: date).flatMap { NSImage(contentsOf: SharedFiles.images.appending(path: $0)) })
-            }
+            })
         }
         .configurationDisplayName("Photo Frame")
-        .description("Photos from a folder you choose in SuperDock Settings, a new one each hour.")
+        .description("A new photo each hour. Add folders in SuperDock Settings, pick one in Edit Widget.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         .contentMarginsDisabled()
     }
@@ -22,7 +23,7 @@ struct DeviceBatteriesDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.devices, intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: DeviceReads.sampleDevices, read: DeviceReads.devices)) { entry in
-            ThemedWidgetView(entry: entry) { data, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.devices) { data, _ in
                 AppFedView(data: data) { file in DeviceBatteriesView(devices: file.devices) }
             }
         }
@@ -41,8 +42,10 @@ enum DeviceReads {
     }
 
     /// An entry each hour for six hours, each with its own photo; the app swaps the set every six hours.
-    static func photos(now: Date) -> [(date: Date, value: PhotosFile)] {
-        let file = JSONFile.load(PhotosFile.self, from: SharedFiles.url(.photos)) ?? PhotosFile(folder: "", files: [])
+    static func photos(_ intent: PhotoFrameWidgetIntent, now: Date) -> [(date: Date, value: PhotosFile)] {
+        let folder = intent.path ?? ""
+        let file = (JSONFile.load([PhotosFile].self, from: SharedFiles.url(.photos)) ?? []).first { $0.folder == folder }
+            ?? PhotosFile(folder: folder, files: [])
         let hour = Calendar.current.dateInterval(of: .hour, for: now)?.start ?? now
         return [(now, file)] + (1...6).map { (hour.addingTimeInterval(Double($0) * 3600), file) }
     }

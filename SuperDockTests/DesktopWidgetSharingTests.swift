@@ -126,6 +126,33 @@ struct WidgetCommandTests {
 }
 
 struct SuperDockLinkTests {
+    @Test func widgetClicksRoundTripAndRefuseOtherInput() throws {
+        let weather = SuperDockLink.tap(kind: "dev.superdock.weather.current", path: nil)
+        #expect(SuperDockLink(try #require(weather.url)) == weather)
+        let git = SuperDockLink.tap(kind: "dev.superdock.dev.gitStatus", path: "/Users/me/my repo")
+        #expect(SuperDockLink(try #require(git.url)) == git)
+        // Only SuperDock's own kinds, and only absolute paths (which `open` then checks against SuperDock's lists).
+        #expect(SuperDockLink(try #require(URL(string: "superdock://tap?kind=com.evil.thing"))) == nil)
+        #expect(SuperDockLink(try #require(URL(string: "superdock://tap?kind=dev.superdock.photos&path=relative"))) ==
+                .tap(kind: "dev.superdock.photos", path: nil))
+    }
+
+    @Test func clicksOpenTheRightKindOfThing() {
+        #expect(WidgetTaps.target(for: DesktopWidgetKind.upNext) == .app("com.apple.iCal"))
+        #expect(WidgetTaps.target(for: DesktopWidgetKind.bar("weather.current")) == .app("com.apple.weather"))
+        #expect(WidgetTaps.target(for: DesktopWidgetKind.battery) == .settings("com.apple.Battery-Settings.extension"))
+        #expect(WidgetTaps.target(for: DesktopWidgetKind.note) == .note)
+        #expect(WidgetTaps.target(for: DesktopWidgetKind.git) == .folder)
+        #expect(WidgetTaps.target(for: DesktopWidgetKind.pomodoro) == .superDock)
+        #expect(WidgetTaps.target(for: "dev.superdock.unknown") == .superDock)
+    }
+
+    @Test func placesSurviveTheEditWidgetID() throws {
+        let place = WeatherService.Place(name: "Portland, Oregon, United States", latitude: 45.52, longitude: -122.68)
+        #expect(WeatherService.Place(id: place.id) == place)
+        #expect(WeatherService.Place(id: "not a place") == nil)
+    }
+
     @Test func linksRoundTrip() throws {
         let meeting = try #require(URL(string: "https://meet.google.com/abc-defg-hij"))
         let link = try #require(SuperDockLink.open(meeting).url)

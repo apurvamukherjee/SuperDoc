@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 enum DevFeed {
     private static var lastPorts: PortsFile?
-    private static var lastGit: GitPhase?
+    private static var lastGit: GitFile?
 
     static func writePorts() {
         Task {
@@ -18,19 +18,17 @@ enum DevFeed {
         }
     }
 
-    /// `gap` is 0 when the user has just picked a repository in Settings.
+    /// `gap` is 0 when the user has just added a repository in Settings.
     static func writeGit(gap: TimeInterval = 600) {
-        let prefs = JSONFile.load(DesktopWidgetPrefs.self, from: SharedFiles.url(.prefs)) ?? DesktopWidgetPrefs()
+        let repos = (JSONFile.load(DesktopWidgetPrefs.self, from: SharedFiles.url(.prefs)) ?? DesktopWidgetPrefs()).gitRepositories
         Task {
-            let phase: GitPhase
-            if prefs.gitRepository.isEmpty {
-                phase = .chooseRepo
-            } else {
-                phase = await GitPhase.poll(repository: prefs.gitRepository, wantsLineCounts: false)
+            var file = GitFile()
+            for repo in repos {
+                file.repos[repo] = await GitPhase.poll(repository: repo, wantsLineCounts: false)
             }
-            guard phase != lastGit else { return }
-            lastGit = phase
-            JSONFile.save(phase, to: SharedFiles.url(.git))
+            guard file != lastGit else { return }
+            lastGit = file
+            JSONFile.save(file, to: SharedFiles.url(.git))
             DesktopWidgetReloads.reload(DesktopWidgetKind.git, minimumGap: gap)
         }
     }

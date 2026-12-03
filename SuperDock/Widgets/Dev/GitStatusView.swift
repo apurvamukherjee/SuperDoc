@@ -16,6 +16,11 @@ enum GitPhase: Codable, Equatable {
     case ready(GitSnapshot)
 }
 
+/// Git Status desktop widgets: a status for each repository added in Settings, so each widget shows the one it picked.
+struct GitFile: Codable, Equatable {
+    var repos: [String: GitPhase] = [:]
+}
+
 /// Terminal-chic: all mono. Branch on top, working-tree state in the middle, last commit at the bottom.
 struct GitStatusView: View {
     @Environment(\.tile) private var tile

@@ -76,7 +76,8 @@ struct FavoriteContactsSection: View {
         } header: {
             Text("Favorite contacts")
         } footer: {
-            Text("Up to four, for the Favorite Contacts widget.").font(.caption).foregroundStyle(.secondary)
+            Text("Up to four. Each Favorite Contacts widget shows them all, or the ones picked in its Edit Widget.")
+                .font(.caption).foregroundStyle(.secondary)
         }
         .task { favorites = Self.contacts(ids: Self.savedIDs()) }
         .onChange(of: query) { results = query.count < 2 ? [] : Self.search(query) }
@@ -191,32 +192,21 @@ struct HealthSection: View {
     }
 }
 
-/// Photo Frame's folder. The widget can't open a folder picker.
+/// Photo Frame's folders, which each widget picks from in Edit Widget (it can't open a folder picker).
 struct PhotoFolderSection: View {
-    @State private var folder = (JSONFile.load(DesktopWidgetPrefs.self, from: SharedFiles.url(.prefs))
-                                 ?? DesktopWidgetPrefs()).photoFolder
+    @State private var folders = (JSONFile.load(DesktopWidgetPrefs.self, from: SharedFiles.url(.prefs))
+                                  ?? DesktopWidgetPrefs()).photoFolders
 
     var body: some View {
         Section {
-            LabeledContent("Photo Frame folder") {
-                HStack {
-                    Text(folder.isEmpty ? "None" : (folder as NSString).lastPathComponent).foregroundStyle(.secondary)
-                    Button("Choose…", action: choose)
-                }
-            }
+            FolderList(title: String(localized: "Photo Frame folders"), folders: $folders)
         } footer: {
-            Text("SuperDock shows small copies of up to 20 photos from it, changing hourly. Your photos aren't moved or changed.")
+            Text("SuperDock shows small copies of up to 20 photos from each, changing hourly. Your photos aren't moved or changed.")
                 .font(.caption).foregroundStyle(.secondary)
         }
-    }
-
-    private func choose() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        folder = url.path
-        SharedFiles.update(.prefs, empty: DesktopWidgetPrefs()) { $0.photoFolder = url.path }
-        PhotosFeed.write(force: true)
+        .onChange(of: folders) {
+            SharedFiles.update(.prefs, empty: DesktopWidgetPrefs()) { $0.photoFolders = folders }
+            PhotosFeed.write(force: true)
+        }
     }
 }

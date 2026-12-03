@@ -91,7 +91,7 @@ struct DiceDesktopWidget: Widget {
                                provider: ThemedProvider(sample: DiceValue(mode: .dice, sides: 6, toys: ToyState(die: 5))) { intent, now in
                                    FunDevReads.dice(mode: intent.mode, sides: intent.sides, now: now)
                                }) { entry in
-            ThemedWidgetView(entry: entry) { value, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.bar("fun.dice")) { value, _ in
                 Button(intent: RollIntent(value.mode == .coin ? .coin : .dice, sides: value.sides)) {
                     if value.mode == .coin {
                         CoinView(heads: value.toys.heads ?? true)
@@ -113,7 +113,7 @@ struct EightBallDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.bar("fun.eightBall"), intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: ToyState(), read: FunDevReads.toys)) { entry in
-            ThemedWidgetView(entry: entry) { toys, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.bar("fun.eightBall")) { toys, _ in
                 Button(intent: RollIntent(.eightBall)) {
                     EightBallView(answer: FunDevReads.answer(toys.answer), asks: toys.rolls)
                 }
@@ -131,7 +131,7 @@ struct UUIDDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.uuid, intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: CopyValue(uuid: nil, copied: false), read: FunDevReads.uuid)) { entry in
-            ThemedWidgetView(entry: entry) { value, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.uuid) { value, _ in
                 Button(intent: CopyIntent(.uuid)) { UUIDView(value: value.uuid, copied: value.copied) }
                     .buttonStyle(.plain)
             }
@@ -149,7 +149,7 @@ struct PasswordDesktopWidget: Widget {
                                provider: ThemedProvider(sample: CopyValue(uuid: nil, copied: false)) { intent, now in
                                    FunDevReads.copied(.password, length: intent.length, now: now)
                                }) { entry in
-            ThemedWidgetView(entry: entry) { value, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.password) { value, _ in
                 Button(intent: CopyIntent(.password, length: value.length)) {
                     PasswordView(length: value.length, password: nil, copied: value.copied)
                 }
@@ -205,7 +205,7 @@ struct PortsDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.ports, intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: DevReads.samplePorts, read: DevReads.ports)) { entry in
-            ThemedWidgetView(entry: entry) { data, _ in
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.ports) { data, _ in
                 AppFedView(data: data) { file in PortsView(ports: file.ports, open: DevReads.localhost) }
             }
         }
@@ -218,14 +218,14 @@ struct PortsDesktopWidget: Widget {
 
 struct GitDesktopWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: DesktopWidgetKind.git, intent: ThemedWidgetIntent.self,
+        AppIntentConfiguration(kind: DesktopWidgetKind.git, intent: GitWidgetIntent.self,
                                provider: ThemedProvider(sample: DevReads.sampleGit, read: DevReads.git)) { entry in
-            ThemedWidgetView(entry: entry) { data, date in
-                AppFedView(data: data) { phase in GitStatusView(phase: phase, now: date) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.git, folder: \.folder) { data, date in
+                AppFedView(data: data.value) { phase in GitStatusView(phase: phase, now: date) }
             }
         }
         .configurationDisplayName("Git Status")
-        .description("Branch, changes and last commit for the repository set in SuperDock Settings → Appearance.")
+        .description("Branch, changes and last commit. Add repositories in SuperDock Settings, pick one in Edit Widget.")
         .supportedFamilies([.systemMedium])
         .contentMarginsDisabled()
     }
@@ -237,16 +237,22 @@ enum DevReads {
                                  .init(port: 8080, process: "java")]))
     }
 
-    static var sampleGit: AppFed<GitPhase> {
-        .ready(.ready(GitSnapshot(repo: "superdock", status: DevParsing.GitStatus(branch: "main", changed: 3, ahead: 1, behind: 0))))
+    static var sampleGit: InFolder<AppFed<GitPhase>> {
+        let status = DevParsing.GitStatus(branch: "main", changed: 3, ahead: 1, behind: 0)
+        return InFolder(folder: nil, value: .ready(.ready(GitSnapshot(repo: "superdock", status: status))))
     }
 
     static func ports(now: Date) -> [(date: Date, value: AppFed<PortsFile>)] {
         AppFed.read(.ports, as: PortsFile.self, now: now).entries(from: now, after: 30)
     }
 
-    static func git(now: Date) -> [(date: Date, value: AppFed<GitPhase>)] {
-        AppFed.read(.git, as: GitPhase.self, now: now).entries(from: now, after: 30)
+    static func git(_ intent: GitWidgetIntent, now: Date) -> [(date: Date, value: InFolder<AppFed<GitPhase>>)] {
+        let repo = intent.path
+        let fed = AppFed.read(.git, as: GitFile.self, now: now).map { file in
+            // A repository added a moment ago has no status yet; the app polls it within a minute.
+            repo.map { file.repos[$0] ?? .loading } ?? .chooseRepo
+        }
+        return fed.entries(from: now, after: 30).map { ($0.date, InFolder(folder: repo, value: $0.value)) }
     }
 
     /// A port opens through SuperDock, the only app a widget can open.
