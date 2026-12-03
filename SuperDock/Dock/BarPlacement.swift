@@ -27,6 +27,18 @@ enum BarPlacement {
         return !overlap.isNull && overlap.width > 1 && overlap.height > 1
     }
 
+    /// All the way out: not parked off screen, and not part way through auto-hide's slide.
+    static func isFullyShown(_ dock: CGRect, on screen: CGRect) -> Bool {
+        screen.contains(dock)
+    }
+
+    /// Where the pointer keeps the bar up beside an auto-hiding Dock: the box spanning the Dock (as last fully shown)
+    /// and the bar, gap included. macOS starts hiding the Dock as soon as the pointer leaves it, so waiting for the
+    /// pointer to reach the bar let the bar ride the slide away from under it.
+    static func holdZone(bar: CGRect, dock: CGRect) -> CGRect {
+        bar.union(dock)
+    }
+
     static func orientation(of dock: CGRect, in bounds: CGRect) -> DockOrientation {
         guard dock.height > dock.width else { return .bottom }
         return dock.midX < bounds.midX ? .left : .right

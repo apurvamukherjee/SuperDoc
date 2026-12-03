@@ -33,7 +33,29 @@ final class BarController {
     private var menuIsOpen = false
     private var holdObservers: [NSObjectProtocol] = []
     private var releaseTask: Task<Void, Never>?
-    private var isHeld: Bool { isHovered || menuIsOpen || !(panel.childWindows ?? []).isEmpty }
+    /// The Dock's frame the last time it was all the way out, for `pointerInReach`.
+    private var shownDockFrame: CGRect?
+    /// Polls the pointer (10 Hz) only while the bar is held with the Dock hiding or hidden, to notice it leaving the
+    /// hold zone without ever entering the bar, which no tracking area reports.
+    private var reachTimer: Timer?
+    private var isHeld: Bool { isHovered || menuIsOpen || !(panel.childWindows ?? []).isEmpty || pointerInReach }
+
+    private var pointerInReach: Bool {
+        guard panel.isVisible, let dock = shownDockFrame else { return false }
+        return BarPlacement.holdZone(bar: panel.frame, dock: dock).contains(NSEvent.mouseLocation)
+    }
+
+    private func watchReach() {
+        guard reachTimer == nil else { return }
+        reachTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, !self.isHeld else { return }
+                self.reachTimer?.invalidate()
+                self.reachTimer = nil
+                self.holdChanged()
+            }
+        }
+    }
 
     /// The bar's frame while it's on screen, for anchoring alerts.
     var visibleFrame: NSRect? { panel.isVisible ? panel.frame : nil }
@@ -167,12 +189,8 @@ final class BarController {
         guard BarVisibility.isVisible() else { return hideBar() }
         if DockReplacement.isEnabled { return layoutAsDock() }
         if bar.showsAppStrip { bar.showsAppStrip = false }
-        guard let dock = tracker.dock else {
-            // Held means the pointer just came over from the Dock; macOS hid the Dock, the bar keeps its place.
-            if isHeld { return }
-            tuckAway()
-            return
-        }
+        if staysForPointer(dock: tracker.dock?.frame) { return }
+        guard let dock = tracker.dock else { return tuckAway() }
         // Built-in and external displays each have their own active profile.
         let screen = NSScreen.screens.first { $0.visibleFrame == dock.visibleFrame }
         let displayID = screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
@@ -197,6 +215,18 @@ final class BarController {
         panel.setFrame(frame, display: true)
         if !panel.isVisible { panel.orderFrontRegardless() }
         updateActivity()
+    }
+
+    /// Held while macOS hides (or slides) the Dock means the pointer is on its way from the Dock to the bar: the bar
+    /// keeps its place until the pointer leaves the hold zone.
+    private func staysForPointer(dock: CGRect?) -> Bool {
+        if let dock, NSScreen.screens.contains(where: { BarPlacement.isFullyShown(dock, on: $0.frame) }) {
+            shownDockFrame = dock
+            return false
+        }
+        guard isHeld, dock == nil || panel.isVisible else { return false }
+        watchReach()
+        return true
     }
 
     /// Widgets-only mode. `bar.isActive` going false unmounts every tile and so stops the services behind them. It's

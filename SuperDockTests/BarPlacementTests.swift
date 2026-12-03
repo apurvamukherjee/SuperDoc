@@ -82,3 +82,16 @@ func bottomDockPositions(position: BarPosition, expected: CGRect) {
     #expect(BarPlacement.barFrame(dock: tall, bounds: visible, position: .trailing, gap: 8, length: 240)
             == CGRect(x: 96, y: 416.5, width: 78, height: 240))
 }
+
+@Test func dockMidSlideIsNotFullyShown() {
+    #expect(BarPlacement.isFullyShown(bottomDock, on: screen))
+    #expect(!BarPlacement.isFullyShown(bottomDock.offsetBy(dx: 0, dy: -20), on: screen))
+}
+
+@Test func holdZoneCoversTheGapBetweenDockAndBar() {
+    let bar = CGRect(x: 600, y: 93, width: 500, height: 85)   // 8 pt above the Dock
+    let zone = BarPlacement.holdZone(bar: bar, dock: bottomDock)
+    #expect(zone.contains(CGPoint(x: 800, y: 89)))      // in the gap
+    #expect(zone.contains(CGPoint(x: 700, y: 150)))     // on the bar
+    #expect(!zone.contains(CGPoint(x: 800, y: 300)))    // well above both
+}
