@@ -26,7 +26,9 @@ Or with Homebrew: `brew install --cask apurvamukherjee/tap/superdock`
   - Photo Frame: which **folder**. Add several in Settings → Appearance.
   - Favorite Contacts: which **people**.
   
-  Left empty, each uses what's set in SuperDock Settings, so widgets you already placed look the same.
+  Left empty, each uses what's set in SuperDock Settings.
+  
+  **If you placed one of these widgets before 1.3, it shows gray placeholder bars after updating.** macOS can't carry its old settings over to the new options. Right-click it → **Remove Widget**, then add it again from Edit Widgets. This only has to be done once.
 - **Fixed:** with an auto-hiding Dock, moving the pointer from the Dock up to the bar made the bar slide away with the Dock. It now stays while the pointer is on its way to it or over it, and leaves once the pointer moves away.
 
 ### What's new in 1.2.3
