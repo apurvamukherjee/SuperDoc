@@ -12,6 +12,10 @@ A free, native companion for your Mac's Dock, or your desktop: live widgets, you
 
 Or with Homebrew: `brew install --cask apurvamukherjee/tap/superdock`
 
+### What's new in 1.2.2
+
+- **Fixed:** the Coding Agents widget no longer logs a SwiftUI fault ("ID type is not Encodable") every time it redraws.
+
 ### What's new in 1.2.1
 
 - **Homebrew works.** `brew install --cask apurvamukherjee/tap/superdock` installs SuperDock and clears the first-launch block for you, and `brew upgrade` picks up new versions.
