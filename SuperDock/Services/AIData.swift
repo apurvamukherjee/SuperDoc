@@ -66,7 +66,7 @@ enum AIUsageReader {
     }
 }
 
-enum AgentStatus: String, CaseIterable {
+enum AgentStatus: String, CaseIterable, Codable {
     case working, needsInput, done, idle
 }
 
