@@ -10,6 +10,14 @@ A free, native companion for your Mac's Dock, or your desktop: live widgets, you
 2. Drag **SuperDock** into **Applications**.
 3. Open SuperDock from Applications. The welcome window walks you through choosing where the bar goes, allowing Accessibility (needed to attach the bar to the Dock), and picking your first widgets.
 
+Or with Homebrew: `brew install --cask apurvamukherjee/tap/superdock`
+
+### What's new in 1.2.1
+
+- **Homebrew works.** `brew install --cask apurvamukherjee/tap/superdock` installs SuperDock and clears the first-launch block for you, and `brew upgrade` picks up new versions.
+- **Uninstalling puts your Dock back.** If SuperDock was replacing the Dock and had crashed, `brew uninstall` now restores your Dock settings instead of leaving the Dock hidden.
+- The app and widgets are the same as 1.2.
+
 ### What's new in 1.2
 
 - **64 desktop widgets.** Every bar tile now comes as a desktop widget, plus 26 new ones made for the desktop: Up Next (with a Join button for Zoom, Meet and Teams), Agenda, Reminders, Birthdays, Countdown, a Time-Zone Planner, Habits, Mood, Top 3 Today, Focus Stats, Break Reminder, App Time Today, Shortcuts, Favorite Contacts, Headlines, Currency, Air Quality, Quote of the Day, Stocks & Crypto, a Photo Frame, Device Batteries, and Steps, Sleep, Heart Rate, Activity and Weight from your iPhone. Right-click the desktop → **Edit Widgets** → search "SuperDock".
