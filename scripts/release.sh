@@ -42,6 +42,9 @@ xcodebuild -project SuperDock.xcodeproj -scheme SuperDock -configuration Release
 rm -rf "$DIST" && mkdir -p "$DIST"
 APP="$DIST/SuperDock.app"
 ditto "$BUILD/Build/Products/Release/SuperDock.app" "$APP"
+# ditto keeps the bundle date of Xcode's first build, so every release had the same one. macOS keys its app caches
+# on that date: after an in-place upgrade chronod kept the old version and drew every desktop widget black.
+touch "$APP"
 # The intermediate copy can't launch (Sparkle refuses its signature), but Xcode registered it with LaunchServices, so
 # superdock:// links could be routed to it.
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \

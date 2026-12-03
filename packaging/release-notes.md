@@ -12,6 +12,10 @@ A free, native companion for your Mac's Dock, or your desktop: live widgets, you
 
 Or with Homebrew: `brew install --cask apurvamukherjee/tap/superdock`
 
+### What's new in 1.2.3
+
+- **Fixed:** after updating SuperDock, its desktop widgets could stay black, in Edit Widgets and on the desktop. Updates now take effect at once. If you're on 1.2.1 or 1.2.2 and your widgets are black, installing 1.2.3 fixes them.
+
 ### What's new in 1.2.2
 
 - **Fixed:** the Coding Agents widget no longer logs a SwiftUI fault ("ID type is not Encodable") every time it redraws.
