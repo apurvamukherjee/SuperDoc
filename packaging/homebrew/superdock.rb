@@ -1,8 +1,8 @@
 # Homebrew cask for SuperDock. scripts/release.sh fills in version and sha256; copy this file into the
 # apurvamukherjee/homebrew-tap repo (Casks/superdock.rb) after each release. See docs/releasing.md.
 cask "superdock" do
-  version "1.2.3"
-  sha256 "5705774ecd49e0fb1b33d41158a5b057069d4daf7d40521500fa9e0a8adc3264"
+  version "1.3.0"
+  sha256 "3bc1af855f2310b70916484457dcf01090fbdce919d94acbb68e8848b920f58f"
 
   url "https://github.com/apurvamukherjee/SuperDoc/releases/download/v#{version}/SuperDock-#{version}.dmg"
   name "SuperDock"
