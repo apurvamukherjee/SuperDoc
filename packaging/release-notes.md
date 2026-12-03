@@ -12,6 +12,19 @@ A free, native companion for your Mac's Dock, or your desktop: live widgets, you
 
 Or with Homebrew: `brew install --cask apurvamukherjee/tap/superdock`
 
+### What's new in 1.3
+
+- **Click a widget to open its app.** Clocks and dates open Calendar, weather opens Weather, CPU and memory open Activity Monitor, Battery and Wi-Fi open their Settings pane, Stack, Git Status and Photo Frame open their folder. Buttons inside widgets work as before.
+- **Settings per widget, in Edit Widget.** Right-click a widget → Edit:
+  - Weather, 7-Day, Sunrise & Sunset, Feels Like and Air Quality: **City** (type to search) and **°C/°F**, so you can have one widget per city.
+  - Steps: your own **daily goal**.
+  - Git Status: which **repository**. Add several in Settings → Appearance.
+  - Photo Frame: which **folder**. Add several in Settings → Appearance.
+  - Favorite Contacts: which **people**.
+  
+  Left empty, each uses what's set in SuperDock Settings, so widgets you already placed look the same.
+- **Fixed:** with an auto-hiding Dock, moving the pointer from the Dock up to the bar made the bar slide away with the Dock. It now stays while the pointer is on its way to it or over it, and leaves once the pointer moves away.
+
 ### What's new in 1.2.3
 
 - **Fixed:** after updating SuperDock, its desktop widgets could stay black, in Edit Widgets and on the desktop. Updates now take effect at once. If you're on 1.2.1 or 1.2.2 and your widgets are black, installing 1.2.3 fixes them.
