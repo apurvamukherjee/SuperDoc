@@ -27,16 +27,18 @@ enum BarPlacement {
         return !overlap.isNull && overlap.width > 1 && overlap.height > 1
     }
 
-    /// All the way out: not parked off screen, and not part way through auto-hide's slide.
-    static func isFullyShown(_ dock: CGRect, on screen: CGRect) -> Bool {
-        screen.contains(dock)
-    }
-
-    /// Where the pointer keeps the bar up beside an auto-hiding Dock: the box spanning the Dock (as last fully shown)
-    /// and the bar, gap included. macOS starts hiding the Dock as soon as the pointer leaves it, so waiting for the
-    /// pointer to reach the bar let the bar ride the slide away from under it.
-    static func holdZone(bar: CGRect, dock: CGRect) -> CGRect {
-        bar.union(dock)
+    /// Where the pointer keeps the bar up beside an auto-hiding Dock: the box spanning the Dock (at rest, out to the
+    /// screen edge it hides behind, which a floating Dock leaves a strip short of) and the bar, gap included. macOS
+    /// starts hiding the Dock as soon as the pointer leaves it, so waiting for the pointer to reach the bar let the
+    /// bar ride the slide away from under it.
+    static func holdZone(bar: CGRect, dock: CGRect, orientation: DockOrientation, screen: CGRect?) -> CGRect {
+        guard let screen else { return bar.union(dock) }
+        let edge = switch orientation {
+        case .bottom: CGRect(x: dock.minX, y: screen.minY, width: dock.width, height: dock.maxY - screen.minY)
+        case .left: CGRect(x: screen.minX, y: dock.minY, width: dock.maxX - screen.minX, height: dock.height)
+        case .right: CGRect(x: dock.minX, y: dock.minY, width: screen.maxX - dock.minX, height: dock.height)
+        }
+        return bar.union(edge)
     }
 
     static func orientation(of dock: CGRect, in bounds: CGRect) -> DockOrientation {
@@ -95,6 +97,35 @@ enum BarPlacement {
             case (.right, .outside):
                 return CGRect(x: dock.minX - gap - thickness, y: dock.midY - length / 2, width: thickness, height: length)
             }
+        }
+    }
+}
+
+/// Where the Dock sits when all the way out, learned from what it does: auto-hide only moves it toward its screen
+/// edge, so the furthest-out position seen is the rest. "Inside the screen" isn't enough: the macOS 26 Dock floats a
+/// few points off the edge and is still entirely on screen for the first part of its hide slide.
+struct DockRest: Equatable {
+    var frame: CGRect
+    var orientation: DockOrientation
+    /// The usable area of the Dock's screen; a different screen, or a different side, starts learning again.
+    var bounds: CGRect
+
+    /// The rest after seeing the Dock at `dock`.
+    static func updated(_ rest: DockRest?, dock: CGRect, bounds: CGRect) -> DockRest {
+        let orientation = BarPlacement.orientation(of: dock, in: bounds)
+        guard let rest, rest.orientation == orientation, rest.bounds == bounds, !rest.isAtRest(dock) else {
+            return DockRest(frame: dock, orientation: orientation, bounds: bounds)
+        }
+        return rest
+    }
+
+    /// As far out as the rest (magnification and size changes keep the Dock's edge where it is).
+    func isAtRest(_ dock: CGRect) -> Bool {
+        let tolerance: CGFloat = 0.5
+        switch orientation {
+        case .bottom: return dock.minY >= frame.minY - tolerance
+        case .left: return dock.minX >= frame.minX - tolerance
+        case .right: return dock.maxX <= frame.maxX + tolerance
         }
     }
 }

@@ -33,16 +33,22 @@ final class BarController {
     private var menuIsOpen = false
     private var holdObservers: [NSObjectProtocol] = []
     private var releaseTask: Task<Void, Never>?
-    /// The Dock's frame the last time it was all the way out, for `pointerInReach`.
-    private var shownDockFrame: CGRect?
+    /// Where the Dock rests when all the way out: the bar's place while held, and half of the hold zone.
+    private var dockRest: DockRest?
+    /// The bar's frame when last placed beside the resting Dock; nil while it slides in or out. The hold zone uses this
+    /// rather than the bar's current frame, which `layout` itself keeps moving.
+    private var restingBar: CGRect?
+    private var isTucking = false
     /// Polls the pointer (10 Hz) only while the bar is held with the Dock hiding or hidden, to notice it leaving the
     /// hold zone without ever entering the bar, which no tracking area reports.
     private var reachTimer: Timer?
     private var isHeld: Bool { isHovered || menuIsOpen || !(panel.childWindows ?? []).isEmpty || pointerInReach }
 
     private var pointerInReach: Bool {
-        guard panel.isVisible, let dock = shownDockFrame else { return false }
-        return BarPlacement.holdZone(bar: panel.frame, dock: dock).contains(NSEvent.mouseLocation)
+        guard panel.isVisible, let dockRest, let restingBar else { return false }
+        let screen = NSScreen.screens.first { $0.visibleFrame == dockRest.bounds }?.frame ?? panel.screen?.frame
+        return BarPlacement.holdZone(bar: restingBar, dock: dockRest.frame, orientation: dockRest.orientation, screen: screen)
+            .contains(NSEvent.mouseLocation)
     }
 
     private func watchReach() {
@@ -127,7 +133,9 @@ final class BarController {
 
     /// Slides the bar off the screen edge it shares with the hidden Dock, then hides it.
     private func tuckAway() {
-        guard panel.isVisible else { return }
+        guard panel.isVisible, !isTucking else { return }
+        isTucking = true
+        restingBar = nil
         let screen = (panel.screen ?? NSScreen.main)?.frame ?? panel.frame
         var away = panel.frame
         if bar.isVertical {
@@ -142,7 +150,11 @@ final class BarController {
             if reduceMotion { panel.animator().alphaValue = 0 } else { panel.animator().setFrame(away, display: true) }
         }, completionHandler: { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, !self.isHeld, self.tracker.dock == nil else { return }
+                guard let self else { return }
+                self.isTucking = false
+                // The Dock reappeared mid-slide: put the bar back beside it. Otherwise finish hiding even if the pointer
+                // came back; with no Dock to sit beside, a bar left on screen would be parked off its edge.
+                guard self.tracker.dock == nil else { return self.layout() }
                 self.panel.orderOut(nil)
                 self.panel.alphaValue = 1
                 self.updateActivity()
@@ -189,49 +201,45 @@ final class BarController {
         guard BarVisibility.isVisible() else { return hideBar() }
         if DockReplacement.isEnabled { return layoutAsDock() }
         if bar.showsAppStrip { bar.showsAppStrip = false }
-        if staysForPointer(dock: tracker.dock?.frame) { return }
-        guard let dock = tracker.dock else { return tuckAway() }
+        guard let dock = tracker.dock else {
+            // Held means the pointer is on its way from the Dock to the bar, or on it: the bar keeps its place.
+            return isHeld && panel.isVisible ? watchReach() : tuckAway()
+        }
+        let rest = DockRest.updated(dockRest, dock: dock.frame, bounds: dock.visibleFrame)
+        dockRest = rest
+        // A resting bar that's held stays where it is while auto-hide slides the Dock away. One still sliding in
+        // with a revealing Dock isn't held back.
+        let isPinned = isHeld && panel.isVisible && restingBar != nil && !rest.isAtRest(dock.frame)
+        let placedDock = isPinned ? rest.frame : dock.frame
+        if isPinned { watchReach() }
         // Built-in and external displays each have their own active profile.
         let screen = NSScreen.screens.first { $0.visibleFrame == dock.visibleFrame }
         let displayID = screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
         let kind: DisplayKind = displayID.map { CGDisplayIsBuiltin($0) != 0 } ?? true ? .builtIn : .external
         if store.display != kind { store.display = kind }
 
-        let isVertical = BarPlacement.orientation(of: dock.frame, in: dock.visibleFrame) != .bottom
-        let thickness = isVertical ? dock.frame.width : dock.frame.height
+        let isVertical = rest.orientation != .bottom
+        let thickness = isVertical ? placedDock.width : placedDock.height
         // Only assign on change: layout runs at 60 Hz while the Dock animates, and each assignment re-renders the tiles.
         if bar.isVertical != isVertical { bar.isVertical = isVertical }
         if bar.thickness != thickness { bar.thickness = thickness }
 
         let frame = BarPlacement.barFrame(
-            dock: dock.frame, bounds: dock.visibleFrame,
+            dock: placedDock, bounds: dock.visibleFrame,
             position: BarPrefs.position, gap: BarPrefs.gap,
             length: BarPlacement.barLength(columns: tileColumns, thickness: thickness)
         )
-        // While held, don't ride the Dock's hide slide off the screen.
-        let onScreen = NSScreen.screens.contains { $0.frame.contains(frame) }
-        if isHeld, panel.isVisible, !onScreen { return }
+        restingBar = isPinned || rest.isAtRest(dock.frame) ? frame : nil
         panel.alphaValue = 1
         panel.setFrame(frame, display: true)
         if !panel.isVisible { panel.orderFrontRegardless() }
         updateActivity()
     }
 
-    /// Held while macOS hides (or slides) the Dock means the pointer is on its way from the Dock to the bar: the bar
-    /// keeps its place until the pointer leaves the hold zone.
-    private func staysForPointer(dock: CGRect?) -> Bool {
-        if let dock, NSScreen.screens.contains(where: { BarPlacement.isFullyShown(dock, on: $0.frame) }) {
-            shownDockFrame = dock
-            return false
-        }
-        guard isHeld, dock == nil || panel.isVisible else { return false }
-        watchReach()
-        return true
-    }
-
     /// Widgets-only mode. `bar.isActive` going false unmounts every tile and so stops the services behind them. It's
     /// set even when the panel was never shown: `isActive` starts true, and a widgets-only launch never shows it.
     private func hideBar() {
+        restingBar = nil
         if panel.isVisible { panel.orderOut(nil) }
         updateActivity()
     }
