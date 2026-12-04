@@ -12,6 +12,12 @@ A free, native companion for your Mac's Dock, or your desktop: live widgets, you
 
 Or with Homebrew: `brew install --cask apurvamukherjee/tap/superdock`
 
+### What's new in 1.3.2
+
+- **Coding Agents widget, redesigned.** Flat rows in a code-style font. Each session shows its project, then the tool, session name and where it runs (for example `claude · superdock-a9 · VS Code`), so two sessions in one project are easy to tell apart. A session waiting on you shows why (such as `permission`) and a **NEEDS YOU** tag. Working sessions show a timer that counts up every second, and a ring that sweeps around once a minute.
+- **New Large size** for Coding Agents, with up to seven sessions.
+- **Fixed:** the Coding Agents widget could take up to 10 minutes to show a session finishing or going idle. It now updates within a minute of any change.
+
 ### What's new in 1.3.1
 
 - **Fixed:** with an auto-hiding Dock, the bar still dipped or slid away with the Dock when you moved onto it. On macOS 26 the Dock floats a little above the screen edge, which 1.3 mistook for the Dock still being out. The bar now stays put while the pointer is on it, between it and the Dock, or below the Dock, and slides away once the pointer leaves. It also no longer gets stuck just off the screen edge.
