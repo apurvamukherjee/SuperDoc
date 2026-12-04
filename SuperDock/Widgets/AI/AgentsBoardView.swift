@@ -8,6 +8,9 @@ struct AgentItem: Identifiable, Equatable {
     var status: AgentStatus
     /// When the current status began; nil when the source can't tell.
     var since: Date?
+    var name: String?
+    var client: String?
+    var waitingFor: String?
 }
 
 extension AgentStatus {
@@ -23,7 +26,8 @@ extension AgentStatus {
 
 extension AgentItem {
     init(_ session: AgentSession) {
-        self.init(id: session.id, project: session.project, tool: session.tool, status: session.status, since: session.since)
+        self.init(id: session.id, project: session.project, tool: session.tool, status: session.status, since: session.since,
+                  name: session.name, client: session.client, waitingFor: session.waitingFor)
     }
 }
 
@@ -96,7 +100,7 @@ enum AgentFormat {
 }
 
 /// The status mark before a row. Working is the kit's pulsing ¾ arc over a faint track (still under Reduce Motion).
-private struct StatusGlyph: View {
+struct StatusGlyph: View {
     @Environment(\.tile) private var tile
     var status: AgentStatus
     var size: CGFloat

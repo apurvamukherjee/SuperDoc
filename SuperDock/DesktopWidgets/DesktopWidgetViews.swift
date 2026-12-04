@@ -90,9 +90,12 @@ extension AgentItem {
     /// One agent waiting on you, one working, one finished.
     static func samples(now: Date) -> [AgentItem] {
         [
-            AgentItem(id: "1", project: "superdock", tool: .claude, status: .needsInput, since: now.addingTimeInterval(-120)),
-            AgentItem(id: "2", project: "api", tool: .codex, status: .working, since: now.addingTimeInterval(-12 * 60)),
-            AgentItem(id: "3", project: "site", tool: .claude, status: .done, since: now.addingTimeInterval(-5 * 60))
+            AgentItem(id: "1", project: "superdock", tool: .claude, status: .needsInput, since: now.addingTimeInterval(-120),
+                      name: "superdock-a9", client: "VS Code", waitingFor: "permission"),
+            AgentItem(id: "2", project: "api", tool: .codex, status: .working, since: now.addingTimeInterval(-12 * 60),
+                      client: "Terminal"),
+            AgentItem(id: "3", project: "site", tool: .claude, status: .done, since: now.addingTimeInterval(-5 * 60),
+                      name: "site-3f", client: "VS Code")
         ]
     }
 }

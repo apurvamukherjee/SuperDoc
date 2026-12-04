@@ -7,7 +7,7 @@ private let log = Logger(subsystem: "dev.superdock.SuperDock", category: "deskto
 
 /// The app's side of the desktop widgets: keeps the data services running while their widgets are on the desktop,
 /// and tells WidgetKit when there's news. Reloads come out of a daily budget (roughly 40–70), so routine changes are
-/// passed on at most every 10 minutes; an agent newly needing you goes through within a minute.
+/// passed on at most every 10 minutes; agent status changes go through within a minute.
 @MainActor
 enum DesktopWidgetReloads {
     private static var lastReload: [String: Date] = [:]
@@ -39,8 +39,9 @@ enum DesktopWidgetReloads {
         reload(DesktopWidgetKind.aiLimits, minimumGap: 600)
     }
 
-    static func agentsChanged(urgent: Bool) {
-        reload(DesktopWidgetKind.agents, minimumGap: urgent ? 60 : 600)
+    // macOS logs agents reloads as budget-exempt ("free"), so the board can afford to track every status change.
+    static func agentsChanged() {
+        reload(DesktopWidgetKind.agents, minimumGap: 60)
     }
 
     static func themesChanged() {

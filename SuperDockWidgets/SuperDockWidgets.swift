@@ -104,11 +104,13 @@ struct AgentsDesktopWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DesktopWidgetKind.agents, intent: ThemedWidgetIntent.self,
                                provider: ThemedProvider(sample: AgentItem.samples(now: .now), read: Self.read)) { entry in
-            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.agents) { agents, date in AgentsBoardView(agents: agents, now: date) }
+            ThemedWidgetView(entry: entry, kind: DesktopWidgetKind.agents) { agents, date in
+                AgentsListView(agents: agents, now: date, live: true)
+            }
         }
         .configurationDisplayName("Coding Agents")
         .description("Your Claude Code and Codex sessions: who's working and who needs you.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         .contentMarginsDisabled()
     }
 

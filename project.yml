@@ -107,6 +107,7 @@ targets:
       - SuperDock/Widgets/AI/AILimitsView.swift
       - SuperDock/Widgets/AI/AIParts.swift
       - SuperDock/Widgets/AI/AgentsBoardView.swift
+      - SuperDock/Widgets/AI/AgentsListView.swift
       - SuperDock/Widgets/Time/DateTile.swift
       - SuperDock/Widgets/Time/TimeTiles.swift
       - SuperDock/Widgets/Time/TimeMath.swift

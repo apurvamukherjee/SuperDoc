@@ -219,7 +219,7 @@ private struct DesktopWidgetsSheet: View {
                     }
                     ForEach([TileSize.compact, .medium], id: \.self) { size in
                         DesktopWidgetPreview(theme: theme, isDark: isDark, size: size) {
-                            AgentsBoardView(agents: AgentItem.samples(now: now), now: now)
+                            AgentsListView(agents: AgentItem.samples(now: now), now: now)
                         }
                     }
                     ForEach([TileSize.compact, .medium], id: \.self) { size in
@@ -231,7 +231,19 @@ private struct DesktopWidgetsSheet: View {
                 Text("Empty states").frame(width: 110, alignment: .leading)
                 DesktopWidgetPreview(theme: .automatic, isDark: true) { AILimitsView(content: .noData) }
                 DesktopWidgetPreview(theme: .automatic, isDark: true) { AILimitsView(content: .connect) }
-                DesktopWidgetPreview(theme: .automatic, isDark: true, size: .medium) { AgentsBoardView(agents: []) }
+                DesktopWidgetPreview(theme: .automatic, isDark: true, size: .medium) { AgentsListView(agents: []) }
+                DesktopWidgetPreview(theme: .automatic, isDark: true, size: .large) {
+                    AgentsListView(agents: AgentItem.samples(now: now) + AgentItem.samples(now: now).map {
+                        var copy = $0
+                        copy.id += "b"
+                        copy.status = .idle
+                        return copy
+                    } + AgentItem.samples(now: now).map {
+                        var copy = $0
+                        copy.id += "c"
+                        return copy
+                    }, now: now)
+                }
             }
         }
         .padding(32)

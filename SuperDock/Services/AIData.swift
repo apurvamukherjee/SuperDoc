@@ -90,6 +90,12 @@ struct AgentSession: Identifiable, Equatable {
     var status: AgentStatus
     /// When the current status began, for "Working · 12m" and "2m ago". nil when the source can't tell.
     var since: Date?
+    /// Claude's name for the session ("superdock-a9"): tells apart two sessions in one project.
+    var name: String?
+    /// Where it runs: "VS Code", "Terminal", "Desktop".
+    var client: String?
+    /// Claude's short reason it stopped ("input needed", "permission"), never prompt text.
+    var waitingFor: String?
 }
 
 /// Reads agent sessions from disk. Shared by the bar's service (which caches Codex reads between its 1 s polls) and
@@ -120,7 +126,8 @@ enum AgentSessionReader {
                 return AgentSession(id: "claude-\(session.sessionId)", tool: .claude,
                                     project: URL(fileURLWithPath: session.cwd).lastPathComponent,
                                     status: AgentStatusRules.claude(status: session.status, changedAt: changed, now: now),
-                                    since: changed)
+                                    since: changed, name: session.name, client: ClaudeData.client(session.entrypoint),
+                                    waitingFor: session.waitingFor)
             } catch {
                 // Claude rewrites these files constantly; a half-written read is normal and fixed on the next read.
                 log.debug("Skipping \(file.lastPathComponent): \(error)")
@@ -198,6 +205,19 @@ enum ClaudeData {
         var status: String
         var statusUpdatedAt: Double?   // ms since 1970
         var updatedAt: Double          // ms since 1970
+        var name: String?
+        var entrypoint: String?
+        var waitingFor: String?
+    }
+
+    static func client(_ entrypoint: String?) -> String? {
+        switch entrypoint {
+        case "cli": String(localized: "Terminal")
+        case "claude-vscode": "VS Code"
+        case "claude-desktop": String(localized: "Desktop")
+        case "claude-jetbrains": "JetBrains"
+        default: nil
+        }
     }
 
     /// Parses the `rate_limits` object the status line bridge saves.

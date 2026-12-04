@@ -55,9 +55,8 @@ final class AgentSessionService {
             onAlert?(session)
         }
         guard next != sessions else { return }
-        let newlyNeedsYou = next.contains { $0.status == .needsInput && previous[$0.id] != .needsInput }
         sessions = next
-        DesktopWidgetReloads.agentsChanged(urgent: newlyNeedsYou)
+        DesktopWidgetReloads.agentsChanged()
     }
 
     private func codexSessions(now: Date) -> [Session] {
